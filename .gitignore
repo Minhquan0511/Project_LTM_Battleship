@@ -1,0 +1,16 @@
+# server
+server/build/
+server/bin/
+server/*.db
+server/*.log
+
+# client
+client/node_modules/
+client/dist/
+client/out/
+
+# hệ điều hành / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

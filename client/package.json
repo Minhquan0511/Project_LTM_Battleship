@@ -1,0 +1,29 @@
+{
+  "name": "battleship-client",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Battleship Online - client desktop (Electron + React)",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "concurrently -k -n vite,electron -c blue,green \"vite\" \"wait-on tcp:127.0.0.1:5173 && electron . --dev\"",
+    "dev:web": "vite",
+    "build": "vite build",
+    "start": "vite build && electron .",
+    "test:net": "node scripts/net-smoke-test.cjs"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zustand": "^5.0.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.8",
+    "@vitejs/plugin-react": "^4.5.1",
+    "concurrently": "^9.1.2",
+    "electron": "^36.4.0",
+    "tailwindcss": "^4.1.8",
+    "vite": "^6.3.5",
+    "wait-on": "^8.0.3"
+  }
+}

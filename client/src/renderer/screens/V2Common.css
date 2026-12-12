@@ -1,0 +1,109 @@
+/* Khối dùng chung cho các màn phiên bản 2 (khung 24–68) */
+.v2-box {
+  position: absolute;
+  overflow: hidden;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-panel);
+}
+
+.v2-center {
+  text-align: center;
+}
+
+.v2-wrap {
+  position: absolute;
+  margin: 0;
+}
+
+.v2-avatar {
+  display: block;
+  background: #c9ebff;
+}
+
+.v2-avatar img {
+  display: block;
+}
+
+.v2-vs {
+  display: block;
+  text-align: center;
+  background: #ffd85a;
+  border: 2px solid var(--color-ink);
+}
+
+.v2-pill {
+  display: block;
+  background: #fff3cf;
+}
+
+.v2-step {
+  display: block;
+  border: 2px solid var(--color-ink);
+  border-radius: 14px;
+}
+
+.v2-btn {
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: 14px;
+  color: var(--color-ink);
+  white-space: pre;
+}
+
+.v2-btn.is-primary {
+  background: #ffd85a;
+}
+
+.v2-btn:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+.v2-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.v2-found-art {
+  position: absolute !important;
+  left: 1134px;
+  top: 658px;
+}
+
+.v2-row {
+  position: absolute;
+  overflow: hidden;
+}
+
+.v2-toggle {
+  transition: background 120ms ease;
+}
+
+.v2-search {
+  position: absolute;
+  display: block;
+  background: #f0faff;
+  border: 2px solid var(--color-ink);
+  border-radius: 12px;
+}
+
+.v2-search input {
+  position: absolute;
+  inset: 0 0 0 40px;
+  width: calc(100% - 40px);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+.v2-search input::placeholder {
+  color: #4d6d80;
+}
+
+.v2-search:focus-within {
+  border-color: var(--color-teal-ink);
+}
+
+/* Nút phân trang khi chỉ có một trang: vẫn hiển thị đầy đủ như Figma */
+.v2-btn:disabled {
+  cursor: default;
+}

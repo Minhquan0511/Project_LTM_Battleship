@@ -1,9 +1,11 @@
 /**
  * main.cjs - Electron main process.
  *
- * Giữ TcpClient và làm cầu nối giữa React (renderer) và socket:
- *   renderer --ipc 'net:send'--> main --TCP--> server
- *   server --TCP--> main --ipc 'net:message'--> renderer
+ * Hai việc:
+ *   1. Mở cửa sổ theo khung thiết kế Figma 1440 × 1000.
+ *   2. Giữ kết nối TCP tới server C (TcpClient) và làm cầu nối IPC:
+ *        renderer --'net:send'--> main --TCP--> server
+ *        server --TCP--> main --'net:message'--> renderer
  *
  * Địa chỉ server: biến môi trường BATTLESHIP_HOST / BATTLESHIP_PORT
  * (mặc định 127.0.0.1:5500).
@@ -11,26 +13,29 @@
 'use strict';
 
 const path = require('node:path');
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const { TcpClient } = require('./net/tcpClient.cjs');
+
+// Khung thiết kế Figma: 1440 × 1000
+const DESIGN_WIDTH = 1440;
+const DESIGN_HEIGHT = 1000;
 
 const SERVER_HOST = process.env.BATTLESHIP_HOST || '127.0.0.1';
 const SERVER_PORT = Number(process.env.BATTLESHIP_PORT || 5500);
-const DEV_URL = 'http://127.0.0.1:5173';
-const isDev = process.argv.includes('--dev');
 
 let mainWindow = null;
 let tcp = null;
-let lastStatus = { state: 'disconnected', detail: '' };
+let lastStatus = { state: 'disconnected', detail: '', host: SERVER_HOST, port: SERVER_PORT };
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
-    minWidth: 960,
-    minHeight: 640,
+    width: DESIGN_WIDTH,
+    height: DESIGN_HEIGHT,
+    minWidth: 1024,
+    minHeight: 700,
+    backgroundColor: '#f0faff',
     title: 'Battleship Online',
-    backgroundColor: '#0f172a',
+    useContentSize: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true, // React không truy cập được Node/Electron trực tiếp
@@ -39,9 +44,15 @@ function createWindow() {
     },
   });
 
-  if (isDev) {
-    mainWindow.loadURL(DEV_URL);
-    mainWindow.webContents.openDevTools({ mode: 'detach' });
+  // Mở liên kết ngoài bằng trình duyệt mặc định, không mở cửa sổ mới trong app
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
+  const devUrl = process.env.VITE_DEV_SERVER_URL;
+  if (devUrl) {
+    mainWindow.loadURL(devUrl);
   } else {
     mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
   }
@@ -80,7 +91,6 @@ function setupNetwork() {
 app.whenReady().then(() => {
   setupNetwork();
   createWindow();
-
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

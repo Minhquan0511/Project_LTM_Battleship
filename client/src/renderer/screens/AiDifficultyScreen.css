@@ -1,0 +1,91 @@
+/* "13 · Chọn độ khó AI" – nội dung thẻ canh giữa */
+.ai-level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 19px;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-panel);
+  text-align: center;
+  transition: transform 120ms ease;
+}
+
+.ai-level:hover:not(.is-chosen) {
+  transform: translateY(-2px);
+}
+
+/* Thẻ được chọn: viền 3px (Figma border-3) */
+.ai-level.is-chosen {
+  padding-top: 18px;
+  border-width: 3px;
+}
+
+.ai-level__tag {
+  width: 198px;
+  height: 28px;
+  padding-top: 8px;
+  background: var(--color-surface);
+  border-radius: 14px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #5f7d90;
+}
+
+.ai-level__tag.is-chosen {
+  color: #9b791c;
+}
+
+.ai-level__badge {
+  width: 102px;
+  height: 102px;
+  margin-top: 29px; /* y 76 */
+  padding: 16px 0 0 17px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: 30px;
+  text-align: left;
+}
+
+.ai-level__stars {
+  margin-top: 18px; /* y 196 */
+  font-size: 21px;
+  font-weight: 800;
+  line-height: normal;
+  color: #bd901f;
+}
+
+.ai-level__name {
+  margin-top: 5.36px; /* y 230 */
+  font-size: 32px;
+}
+
+.ai-level__level {
+  margin-top: 0.74px; /* y 282 */
+  font-size: 11px;
+  font-weight: 800;
+  color: #5e7e93;
+}
+
+.ai-level__desc {
+  margin-top: 24px; /* y 321 */
+  font-size: 15px;
+  font-weight: 800;
+  color: #5e7e93;
+}
+
+.ai-summary {
+  font-size: 15px;
+  color: var(--color-ink-muted);
+  white-space: pre;
+}
+
+.ai-note {
+  position: absolute;
+  margin: 0;
+  padding: 18px 0 0 20px;
+  background: var(--color-sky);
+  border: 2px solid #b5d6e9;
+  border-radius: 16px;
+  font-size: 14px;
+  color: #527a91;
+}

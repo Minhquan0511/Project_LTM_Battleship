@@ -1,0 +1,50 @@
+.net-banner {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 6px 18px;
+  border: 2px solid var(--color-error-box-line);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  background: var(--color-error-bg);
+  color: var(--color-error-ink);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.net-toast {
+  position: fixed;
+  right: 28px;
+  bottom: 96px;
+  z-index: 60;
+  max-width: 460px;
+  padding: 14px 20px;
+  border: 2px solid var(--color-ink);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--color-ink);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--color-ink);
+  animation: net-toast-in 160ms ease-out;
+}
+
+.net-toast.is-info {
+  background: var(--color-mint);
+}
+
+.net-toast.is-error {
+  background: var(--color-error-bg);
+  border-color: var(--color-error-line);
+  box-shadow: 0 4px 0 var(--color-error-line);
+  color: var(--color-error-ink);
+}
+
+@keyframes net-toast-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}

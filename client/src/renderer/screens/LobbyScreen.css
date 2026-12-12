@@ -1,0 +1,380 @@
+/* "02 · Sảnh chơi" */
+.lobby__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.lobby__create {
+  margin-top: 50px;
+}
+
+.lobby__body {
+  display: grid;
+  grid-template-columns: 960px 352px;
+  column-gap: 32px;
+  align-items: start;
+  margin-top: 24.54px; /* y 142 */
+}
+
+/* ---- Bộ lọc phòng ---- */
+.lobby__filters {
+  height: 62px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px 0 8px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-line);
+  border-radius: 16px;
+}
+
+.lobby__tabs {
+  display: flex;
+}
+
+/* Tab đang chọn 122px (chữ lệch 15px); tab còn lại 159px (chữ lệch 23px) */
+.lobby__tab {
+  width: 159px;
+  height: 42px;
+  padding-left: 23px;
+  border-radius: 12px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 700;
+  color: #668499;
+  white-space: nowrap;
+}
+
+.lobby__tab.is-active {
+  width: 122px;
+  padding-left: 15px;
+  background: #dcf5f0;
+  font-weight: 800;
+  color: #137f78;
+}
+
+.lobby__tab:not(.is-active):hover {
+  color: var(--color-ink);
+}
+
+.lobby__search {
+  width: 354px;
+  height: 42px;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  padding-left: 12px;
+  background: #f3fafd;
+  border: 2px solid #d5e8f0;
+  border-radius: var(--radius-input);
+  font-size: 12px;
+  color: var(--color-ink-muted);
+  white-space: pre;
+}
+
+.lobby__search:focus-within {
+  border-color: var(--color-teal);
+}
+
+.lobby__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.lobby__search input::placeholder {
+  color: var(--color-ink-muted);
+}
+
+/* ---- Đầu cột: x 70 · 457 · 635 ---- */
+.lobby__columns {
+  display: grid;
+  grid-template-columns: 387px 178px auto;
+  margin-top: 25px; /* y 229 */
+  padding-left: 22px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--color-ink-muted);
+}
+
+.lobby__list {
+  list-style: none;
+  margin: 14.36px 0 0; /* y 257 */
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lobby__empty {
+  padding: 32px 0;
+  text-align: center;
+  color: var(--color-ink-muted);
+}
+
+/* ---- Hàng phòng: 960 × 94 ---- */
+.room {
+  height: 94px;
+  display: grid;
+  /* cờ x 16 · tên x 92 · chế độ x 392 · người chơi x 595 · nút x 766 */
+  grid-template-columns: 76px 300px 203px 171px 172px;
+  align-items: center;
+  padding-left: 16px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-line);
+  border-radius: 16px;
+}
+
+.room__flag {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--color-ink);
+  border-radius: 16px;
+  font-size: 28px;
+  font-weight: 800;
+  color: #276b85;
+}
+
+.room__flag-icon {
+  align-self: start;
+  justify-self: start;
+  margin: 7px 0 0 13px;
+}
+
+.room__info {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  margin-top: 17px;
+}
+
+.room__name {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.room__meta {
+  margin-top: 5.45px;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.room__kind {
+  width: 140px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  padding-left: 13px;
+  border-radius: 15px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #4b6d85;
+}
+
+.room__players {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.room__count {
+  margin-left: 10px;
+  font-size: 21px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.room__status {
+  margin-top: 1.36px;
+  font-size: 10px;
+  color: var(--color-ink-muted);
+}
+
+.room__status.is-open {
+  color: var(--color-teal-ink);
+}
+
+/* ---- Phân trang ---- */
+.lobby__pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 37px; /* y 718 */
+  padding: 0 8px 0 2px;
+  font-size: 13px;
+}
+
+.lobby__pages {
+  display: flex;
+  gap: 8px;
+}
+
+.lobby__page {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface);
+  border: 2px solid var(--color-line);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.lobby__page.is-active {
+  background: var(--color-teal);
+  border-color: var(--color-ink);
+}
+
+.lobby__page:not(.is-active):hover {
+  border-color: var(--color-teal);
+}
+
+/* ---- Cột phải ---- */
+.lobby__side {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.lobby-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0 22px;
+  border-radius: var(--radius-card);
+}
+
+.lobby-card--quick {
+  height: 246px;
+  padding-top: 14px;
+  background: var(--color-cream);
+  border: 2px solid var(--color-ink);
+}
+
+.lobby-card__title-lg {
+  margin-top: 14px; /* y 58 */
+  font-size: 26px;
+}
+
+.lobby-card__quick-text {
+  margin-top: 2.35px; /* y 102 */
+  font-size: 15px;
+  color: #7d744f;
+  white-space: nowrap;
+}
+
+.lobby-card__quick-btn {
+  margin-top: 27.08px; /* y 170 */
+}
+
+.lobby-card--mission {
+  height: 210px;
+  padding-top: 18px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-line);
+}
+
+.lobby-card__title-md {
+  font-size: 24px;
+}
+
+.mission__row {
+  display: grid;
+  grid-template-columns: 258px auto; /* "1 / 3" tại x 280 */
+  align-items: start;
+  margin-top: 11.55px; /* y 68 */
+  font-weight: 800;
+}
+
+.mission__task {
+  font-size: 15px;
+}
+
+.mission__progress-text {
+  font-size: 14px;
+  color: var(--color-teal-ink);
+}
+
+.mission__bar {
+  width: 304px;
+  height: 12px;
+  margin-top: 14.54px; /* y 103 */
+  background: #e6f3f8;
+  border-radius: 6px;
+}
+
+.mission__fill {
+  display: block;
+  width: 101px;
+  height: 100%;
+  background: var(--color-teal);
+  border-radius: 6px;
+}
+
+.mission__reward {
+  display: grid;
+  grid-template-columns: 184px auto; /* "+150 xu" tại x 206 */
+  align-items: center;
+  margin-top: 23px; /* y 138 */
+  font-size: 12px;
+}
+
+.mission__coins {
+  font-size: 18px;
+  font-weight: 800;
+  color: #b37a12;
+  white-space: pre;
+}
+
+.lobby-card--code {
+  height: 164px;
+  padding-top: 16px;
+  background: var(--color-sky);
+  border: 2px solid #a8cae4;
+}
+
+.lobby-card__title-sm {
+  font-size: 21px;
+}
+
+.code__row {
+  display: flex;
+  gap: 12px;
+  margin-top: 14.36px; /* y 64 */
+}
+
+.code__input {
+  width: 196px;
+  height: 48px;
+  padding: 0 12px;
+  background: var(--color-surface);
+  border: 2px solid #9fc4da;
+  border-radius: var(--radius-input);
+  outline: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink);
+  letter-spacing: 0.04em;
+}
+
+.code__input::placeholder {
+  color: #7b96a7;
+  letter-spacing: 0;
+}
+
+.code__input:focus {
+  border-color: var(--color-teal-ink);
+}
+
+.code__hint {
+  margin-top: 14px; /* y 126 */
+  font-size: 11px;
+  color: var(--color-ink-muted);
+}

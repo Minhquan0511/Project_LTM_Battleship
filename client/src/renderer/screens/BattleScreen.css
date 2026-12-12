@@ -1,0 +1,476 @@
+/* "05 · Trận đấu" */
+.turn-timer {
+  width: 264px;
+  height: 76px;
+  margin-top: 32px;
+  display: grid;
+  grid-template-columns: 123px auto; /* đồng hồ tại x 141 */
+  align-items: start;
+  padding-left: 18px;
+  background: var(--color-cream);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-card);
+}
+
+.turn-timer__label {
+  margin-top: 12px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #897331;
+  white-space: nowrap;
+}
+
+.turn-timer__value {
+  margin-top: 15px;
+  font-size: 31px;
+}
+
+.turn-timer__value.is-urgent {
+  color: var(--color-error-ink);
+}
+
+.battle__body {
+  display: grid;
+  grid-template-columns: 496px 496px 304px;
+  column-gap: 24px;
+  align-items: start;
+  margin-top: 24.54px; /* y 142 */
+}
+
+/* ---- Thẻ vùng biển ---- */
+.sea-card {
+  height: 574px;
+  display: flex;
+  flex-direction: column;
+  padding: 17px 22px 0;
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-panel);
+}
+
+.sea-card--enemy {
+  background: #fffef5;
+}
+
+.sea-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.sea-card__title {
+  font-size: 25px;
+}
+
+.sea-card__chip {
+  width: 111px;
+  height: 29px;
+  margin-top: 6px;
+  padding-left: 13px;
+  background: var(--color-mint);
+  border-radius: 15px;
+  font-size: 11px;
+  color: var(--color-teal-ink);
+}
+
+.sea-card__chip--enemy {
+  background: var(--color-cream);
+  color: #93731c;
+}
+
+.sea-card__sub {
+  margin-top: 2.95px; /* y 60 */
+  font-size: 13px;
+}
+
+/* Lưới 360 × 360 tại x 78 · y 126 trong thẻ */
+.sea-card__grid {
+  margin: 48.27px 0 0 56px;
+}
+
+.coord-tag {
+  position: absolute;
+  z-index: 2;
+  width: 84px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  padding-left: 6px;
+  background: var(--color-yellow);
+  border: 2px solid var(--color-ink);
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ---- Chú giải: x 78 · 199 · 325, y 519 ---- */
+.sea-legend {
+  display: grid;
+  grid-template-columns: 121px 126px auto;
+  margin: 33px 0 0 56px;
+  font-size: 11px;
+  color: var(--color-ink-muted);
+}
+
+.sea-legend__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.sea-legend__item:first-child {
+  gap: 7px;
+}
+
+.sea-legend__swatch {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-ink);
+  border-radius: 3px;
+}
+
+/* ---- Điều khiển khai hỏa: 1016 × 72, y 738 ---- */
+.fire-bar {
+  grid-column: 1 / span 2;
+  height: 72px;
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: 91px 643px auto; /* thông điệp x 109 · nút x 752 */
+  align-items: center;
+  padding-left: 18px;
+  background: var(--color-mint);
+  border: 2px solid var(--color-ink);
+  border-radius: 18px;
+}
+
+.fire-bar__target {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  padding-top: 10px;
+}
+
+.fire-bar__label {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--color-ink-eyebrow);
+}
+
+.fire-bar__coord {
+  margin: 3.36px 0 0 2px;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.fire-bar__message {
+  font-size: 15px;
+  font-weight: 800;
+  color: #327c80;
+}
+
+.fire-bar__btn {
+  width: 246px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-left: 20px;
+  background: var(--color-yellow);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-button);
+  font-size: 16px;
+  font-weight: 800;
+  white-space: pre;
+  transition: transform 80ms ease;
+}
+
+.fire-bar__btn:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+.fire-bar__btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.fire-bar__btn:disabled {
+  opacity: 0.55;
+}
+
+/* ---- Cột phải ---- */
+.battle__side {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.match-info {
+  height: 130px;
+  padding: 18px 18px 0;
+  background: var(--color-sky);
+  border: 2px solid #aecfe3;
+  border-radius: 20px;
+}
+
+.match-info__vs {
+  font-size: 12px;
+  font-weight: 800;
+  color: #436e8a;
+  white-space: pre;
+}
+
+.match-info__row {
+  display: grid;
+  grid-template-columns: 170px auto; /* "Thân thiện" tại x 188 */
+  align-items: start;
+  margin-top: 12.63px; /* y 47 */
+}
+
+.match-info__clock {
+  font-size: 28px;
+}
+
+.match-info__mode {
+  margin-top: 12px; /* y 59 */
+  font-size: 12px;
+  font-weight: 800;
+  color: #436e8a;
+}
+
+.match-info__caption {
+  margin-top: 1.14px; /* y 93 */
+  font-size: 11px;
+}
+
+.side-card {
+  display: flex;
+  flex-direction: column;
+  padding: 15px 18px 0;
+  background: var(--color-surface);
+  border: 2px solid var(--color-line);
+  border-radius: 20px;
+}
+
+.side-card__title {
+  font-size: 22px;
+}
+
+.side-card--log {
+  height: 224px;
+}
+
+.sea-log {
+  list-style: none;
+  margin: 16.76px 0 0; /* y 67 */
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 17px; /* bước 49px */
+}
+
+.sea-log__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.sea-log__coord {
+  width: 34px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #55788d;
+}
+
+.sea-log__coord--enemy-hit {
+  background: #ffe8de;
+}
+
+.sea-log__coord--player-hit {
+  background: var(--color-mint-chip);
+}
+
+.sea-log__coord--miss {
+  background: #ebf4f9;
+}
+
+.sea-log__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.sea-log__title {
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.sea-log__when {
+  margin-top: 3.63px;
+  font-size: 10px;
+}
+
+/* ---- Tám chuyện ---- */
+.side-card--chat {
+  height: 266px;
+}
+
+.chat {
+  height: 148px; /* y 66 → ô nhập y 214 */
+  margin-top: 15.76px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.chat::-webkit-scrollbar {
+  display: none;
+}
+
+.chat__msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.chat__msg--me {
+  align-items: flex-end;
+}
+
+.chat__author {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--color-teal-ink);
+}
+
+.chat__msg--me .chat__author {
+  margin-right: 6px;
+  color: #b48a27;
+}
+
+.chat__bubble {
+  min-height: 36px;
+  margin-top: 7px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: var(--radius-input);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.chat__msg--opponent .chat__bubble {
+  min-width: 240px;
+  background: #e5f4fa;
+  color: #527a91;
+}
+
+.chat__msg--me .chat__bubble {
+  min-width: 205px;
+  max-width: 264px;
+  background: var(--color-cream);
+  color: #897331;
+}
+
+.chat__composer {
+  width: 264px;
+  height: 34px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 10px 0 8px;
+  background: var(--color-surface-soft);
+  border: 2px solid var(--color-line);
+  border-radius: 10px;
+}
+
+.chat__composer:focus-within {
+  border-color: var(--color-teal);
+}
+
+.chat__composer input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.chat__composer input::placeholder {
+  color: #8ba4b4;
+}
+
+.chat__composer button {
+  display: flex;
+}
+
+.chat__composer button:disabled {
+  opacity: 0.6;
+}
+
+/* ---- Khung 22: chọn lại ô đã bắn ---- */
+.page-header__subtitle.is-error {
+  color: var(--color-error-ink);
+}
+
+.board__mark--target.is-invalid {
+  background: #fae1d9;
+  border-color: var(--color-error-line);
+}
+
+.coord-tag.is-invalid {
+  background: #ffb098;
+}
+
+.fire-bar.is-invalid {
+  background: var(--color-error-bg);
+}
+
+.fire-bar.is-invalid .fire-bar__message {
+  color: var(--color-error-ink);
+}
+
+.fire-bar.is-invalid .fire-bar__btn:disabled {
+  opacity: 1;
+  background: #edf3f6;
+  border-color: #c5d8e2;
+  color: #8fa5b2;
+}
+
+/* ---- Khung 19: đồng hồ kết nối lại ---- */
+.reconnect {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -12px; /* đồng hồ tại y 6 trong khối */
+}
+
+.reconnect__clock {
+  font-size: 40px;
+  line-height: normal;
+  color: var(--color-ink);
+}
+
+.reconnect__label {
+  margin-top: -0.07px; /* y 70 */
+  font-size: 13px;
+}
+
+.reconnect__warn {
+  margin-top: 24.27px; /* y 112 */
+  font-size: 13px;
+  color: #b8644d;
+}

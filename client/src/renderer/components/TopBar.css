@@ -1,0 +1,176 @@
+/* Figma "Thanh điều hướng": 1440 × 88, viền dưới 2px #c5e4ed */
+.topbar {
+  height: 88px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--gutter);
+  background: var(--color-surface);
+  border-bottom: 2px solid var(--color-line);
+}
+
+.topbar__brand {
+  flex: 0 0 377px; /* điều hướng bắt đầu tại x = 425 */
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  align-self: flex-start;
+  padding-top: 18px;
+}
+
+.topbar__badge {
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  padding: 7px 0 0 8px;
+  background: var(--color-teal);
+  border: 2px solid var(--color-ink);
+  border-radius: 16px;
+}
+
+.topbar__wordmark {
+  display: flex;
+  flex-direction: column;
+  margin-top: -2px; /* chữ BATTLESHIP: top 16 */
+}
+
+.topbar__title {
+  font-size: 27px;
+}
+
+.topbar__tagline {
+  margin: -7.25px 0 0 1px; /* tagline: top 52, x 111 */
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--color-ink-eyebrow);
+  white-space: nowrap;
+}
+
+/* ---- Điều hướng ---- */
+.topbar__nav {
+  display: flex;
+  gap: 8px;
+}
+
+.topbar__nav-item {
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 14px;
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.topbar__nav-item:hover {
+  background: #f2fbfa;
+}
+
+.topbar__nav-item.is-active {
+  background: var(--color-mint-nav);
+  color: var(--color-teal-ink-strong);
+}
+
+/* ---- Xu & hồ sơ ---- */
+.topbar__right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.topbar__coins {
+  width: 92px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  background: var(--color-coin-bg);
+  border: 2px solid var(--color-coin-line);
+  border-radius: 18px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--color-coin-ink);
+}
+
+.topbar__coins-star {
+  width: 25px;
+  font-size: 19px;
+  color: var(--color-coin-star);
+}
+
+.topbar__profile {
+  width: 228px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  padding: 0 9px 0 5px;
+  background: var(--color-surface-soft);
+  border: 2px solid var(--color-line);
+  border-radius: 16px;
+  text-align: left;
+}
+
+.topbar__avatar {
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  background: #c9ebff;
+  border-radius: 12px;
+}
+
+.topbar__who {
+  display: flex;
+  flex-direction: column;
+  margin-left: 11px;
+}
+
+.topbar__name {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-ink);
+}
+
+.topbar__rank {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--color-ink-muted);
+}
+
+.topbar__chevron {
+  margin-left: auto;
+}
+
+/* ---- Biến thể đăng nhập / đăng ký ---- */
+.topbar__auth {
+  margin-left: auto;
+  display: flex;
+  align-items: flex-start;
+  align-self: flex-start;
+}
+
+.topbar__help {
+  width: 156px; /* "Cần trợ giúp?" x 1006 → nút x 1162 */
+  margin-top: 35px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink-muted);
+}
+
+.topbar__auth-btn {
+  width: 230px;
+  height: 50px;
+  margin-top: 21px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.topbar__auth-btn:hover {
+  background: var(--color-surface-soft);
+}

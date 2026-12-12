@@ -1,0 +1,152 @@
+/* "14 · Hồ sơ cá nhân" */
+.profile-card {
+  background: var(--color-mint);
+}
+
+.profile-card__badge {
+  padding: 18px 0 0 20px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: 31px;
+}
+
+.profile-card__center {
+  text-align: center;
+  white-space: pre;
+}
+
+.profile-card__name {
+  font-size: 32px;
+}
+
+.profile-card__handle {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-teal-ink);
+}
+
+.profile-card__elo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 8px;
+  background: var(--color-surface);
+  border: 2px solid #91cfcb;
+  border-radius: 18px;
+}
+
+.profile-card__elo-value {
+  font-size: 37px;
+  line-height: normal;
+}
+
+.profile-card__elo-label {
+  margin-top: -1.27px; /* y 66 */
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--color-teal-ink);
+  white-space: pre;
+}
+
+.profile-card__tier {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.profile-card__next {
+  font-size: 14px;
+  color: var(--color-ink-muted);
+}
+
+.profile-card__bar {
+  background: #c0e8e5;
+  border-radius: 7px;
+}
+
+.profile-card__bar span {
+  display: block;
+  height: 100%;
+  background: #35bdb3;
+  border-radius: 7px;
+}
+
+.profile-card__remain {
+  font-size: 13px;
+  font-weight: 800;
+  color: #527e88;
+}
+
+.profile-card__since {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--color-ink-muted);
+}
+
+.profile-form__label {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--color-ink-muted);
+}
+
+.profile-form__input {
+  padding: 0 11px;
+  background: #f8fcfd;
+  border: 2px solid #a4c9dd;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  outline: none;
+}
+
+.profile-form__input:focus {
+  border-color: var(--color-teal);
+}
+
+.profile-form__input.is-locked {
+  background: #edf4f8;
+  border-color: #d2e4ed;
+  color: #7a96a7;
+  cursor: not-allowed;
+}
+
+.profile-form__input.is-error {
+  border-color: var(--color-error-line);
+}
+
+.profile-form__hint {
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.profile-form__hint.is-error {
+  color: var(--color-error-ink);
+  font-weight: 800;
+}
+
+/* Nút "Lưu thay đổi" khi chưa có gì để lưu vẫn hiện đầy đủ như Figma */
+.profile-form__hint ~ .btn:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.profile-tile {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 10px;
+  border: 2px solid #bcd8e5;
+  border-radius: 18px;
+}
+
+.profile-tile__value {
+  font-size: 33px;
+  line-height: normal;
+}
+
+.profile-tile__label {
+  margin-top: 9.14px; /* y 74 */
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--color-ink-body);
+}

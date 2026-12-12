@@ -1,0 +1,104 @@
+/* Kiểu chữ phiên bản 2: line-height cố định như Figma */
+.h2-crumb,
+.h2-sub,
+.h2-text {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+.h2-title {
+  font-size: 36px;
+  line-height: 42px;
+}
+
+.h2-art {
+  position: absolute !important;
+  left: 1190px;
+  top: 12px;
+}
+
+.h2-mode {
+  position: absolute;
+  overflow: hidden;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-panel);
+}
+
+.h2-mode__badge {
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  width: 56px;
+  height: 56px;
+  padding: 11px 0 0 12px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: 17px;
+}
+
+.h2-mode__title {
+  font-size: 26px;
+  line-height: 32px;
+}
+
+/* Nút phiên bản 2: viền 2px, bo 12, chữ 16 Bold canh giữa */
+.h2-btn {
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  white-space: pre;
+}
+
+.h2-btn:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+.h2-btn.is-disabled {
+  background: #edf2f4;
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.h2-list__title {
+  font-size: 30px;
+  line-height: 36px;
+}
+
+.h2-search {
+  padding: 0 12px;
+  background: #f0faff;
+  border: 2px solid var(--color-ink);
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  outline: none;
+}
+
+.h2-search::placeholder {
+  color: var(--color-ink);
+}
+
+.h2-search:focus {
+  border-color: var(--color-teal-ink);
+}
+
+.h2-row {
+  border-radius: 12px;
+}
+
+.h2-avatar {
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  background: #c9ebff;
+  border-radius: 12px;
+}
+
+.h2-row__name {
+  font-size: 18px;
+  line-height: 24px;
+}

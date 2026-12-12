@@ -1,0 +1,221 @@
+/* "08 / 41 · Đăng nhập" – cột giới thiệu x 64, thẻ đăng nhập x 792 · y 62 */
+.login {
+  display: grid;
+  grid-template-columns: 586px 560px;
+  column-gap: 142px;
+  align-items: start;
+  padding-left: 16px;
+}
+
+.login__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 64px;
+}
+
+.login__chip {
+  width: 226px;
+  height: 31px;
+  padding-left: 12px;
+  background: var(--color-mint);
+  border-radius: 16px;
+  font-size: 10px;
+  color: var(--color-teal-ink);
+}
+
+.login__title {
+  margin-top: 18px; /* y 113 */
+  font-size: 49px;
+  line-height: 56px;
+}
+
+.login__lead {
+  margin: 27px 0 0 2px; /* y 252, x 66 */
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--color-ink-body);
+  white-space: nowrap;
+}
+
+.login__art {
+  margin: 42.9px 0 0 7px; /* y 344, x 71 */
+}
+
+.login__session-note {
+  width: 586px;
+  height: 46px;
+  margin-top: 40.68px; /* y 755 */
+  display: flex;
+  align-items: center;
+  padding-left: 16px;
+  background: var(--color-surface);
+  border: 2px solid #d0e7f0;
+  border-radius: 14px;
+  font-size: 12px;
+  color: var(--color-ink-body);
+}
+
+/* ---- Thẻ đăng nhập ---- */
+.login-card {
+  height: 663px;
+  margin-top: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 22px 0 0 30px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: 26px;
+}
+
+.login-card__title {
+  font-size: 32px;
+}
+
+.login-card__subtitle {
+  margin-top: 1.74px; /* y 75 */
+  font-size: 15px;
+  color: var(--color-ink-muted);
+}
+
+.login-card__label {
+  margin-top: 25.54px; /* y 121 */
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--color-ink-label);
+}
+
+.login-card__label--second {
+  margin-top: 31px; /* y 227 */
+}
+
+.field {
+  width: 472px;
+  height: 50px;
+  margin-top: 7.27px;
+  display: flex;
+  align-items: center;
+  padding: 0 17px 0 14px;
+  background: var(--color-surface-input);
+  border: 2px solid #add7ea;
+  border-radius: var(--radius-input);
+}
+
+.field.is-checked {
+  border-color: var(--color-line-input);
+}
+
+.field.is-error {
+  border-color: var(--color-error-line);
+}
+
+.field:focus-within {
+  border-color: var(--color-teal-ink);
+}
+
+.field.is-error:focus-within {
+  border-color: var(--color-error-line);
+}
+
+.field__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.field__eye {
+  display: flex;
+  border-radius: 6px;
+}
+
+/* Khe 113px giữa ô mật khẩu và nút: ô ghi nhớ (mặc định) hoặc hộp lỗi */
+.login-card__slot {
+  height: 113px;
+}
+
+.login-card__error {
+  width: 472px;
+  height: 56px;
+  margin-top: 25px; /* y 327 */
+  padding: 8px 0 0 12px;
+  background: var(--color-error-bg);
+  border: 2px solid var(--color-error-box-line);
+  border-radius: var(--radius-input);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--color-error-ink);
+  white-space: nowrap;
+}
+
+.login-card__remember {
+  margin-top: 33px; /* y 335 */
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 16px;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.login-card__remember input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.login-card__checkbox {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-ink);
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--color-teal-ink);
+}
+
+.login-card__remember input:checked + .login-card__checkbox {
+  background: var(--color-mint);
+}
+
+.login-card__remember input:focus-visible + .login-card__checkbox {
+  outline: 3px solid var(--color-teal);
+  outline-offset: 2px;
+}
+
+.login-card__register {
+  width: 472px;
+  margin-top: 29px; /* y 494 */
+  padding-left: 96px; /* chữ bắt đầu tại x 128 trong thẻ, như Figma */
+  text-align: left;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-teal-ink);
+  white-space: pre;
+}
+
+.login-card__register:hover {
+  text-decoration: underline;
+}
+
+.login-card__hint {
+  width: 472px;
+  height: 74px;
+  margin-top: 35.9px; /* y 549 */
+  padding: 16px 0 0 14px;
+  background: #edf8fd;
+  border-radius: var(--radius-input);
+  font-size: 13px;
+  color: var(--color-ink-body);
+  white-space: nowrap;
+}

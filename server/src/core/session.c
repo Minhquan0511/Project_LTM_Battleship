@@ -1,6 +1,8 @@
 /*
  * session.c - Quản lí phiên đăng nhập.
  *
+ * Người làm: Nguyễn Minh Quân (mục 4), phần mất kết nối giữa trận: Đào Bảo Trâm (mục 19)
+ *
  * TODO(Quân): lưu danh sách phiên (mảng cố định hoặc danh sách liên kết),
  *             sinh session_id bằng crypto_random_hex(), mỗi user chỉ 1 phiên.
  * TODO(Trâm - mục 19): phần mất kết nối giữa trận trong session_on_disconnect.

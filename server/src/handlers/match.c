@@ -9,19 +9,23 @@
  *
  * MATCH_PLACE_SHIPS {match_id, ships: [{length, row, col, dir: "H"|"V"}]}
  *   -> ok {}  |  lỗi SHIP_OUT_OF_BOARD, SHIP_OVERLAP, WRONG_FLEET, NOT_IN_MATCH
- *   Khi cả hai đã đặt xong: MATCH_BEGIN {match_id, first_turn_user_id, turn_deadline_ms}
+ *   Khi cả hai đã đặt xong: MATCH_BEGIN {match_id, first_turn_user_id, turn_remaining_ms}
  *
  * GAME_FIRE {match_id, move_no, row, col}
  *   -> FIRE_RESULT gửi CẢ HAI client:
  *      {match_id, move_no, shooter_id, row, col, result: "MISS"|"HIT"|"SUNK",
- *       sunk_ship?: {length,row,col,dir}, next_turn_user_id, turn_deadline_ms}
+ *       sunk_ship?: {length,row,col,dir}, next_turn_user_id, turn_remaining_ms}
  *   |  lỗi NOT_YOUR_TURN, OUT_OF_BOARD, CELL_ALREADY_SHOT, WRONG_MOVE_NO
- *   Nước đi sai KHÔNG đổi lượt.
+ *   Nước đi sai KHÔNG đổi lượt. Nước đi hợp lệ LUÔN đổi lượt (kể cả bắn trúng).
+ *   Gửi phản hồi {} cho người bắn TRƯỚC, rồi mới gửi FIRE_RESULT cho cả hai.
  *
  * MATCH_SURRENDER {match_id}
  * REMATCH_SEND / REMATCH_ACCEPT / REMATCH_DECLINE {match_id}
  * HISTORY_LIST {}                -> ok {matches: [...]}
- * HISTORY_GET {match_id}         -> ok {ships_a, ships_b, moves: [...]}  (dùng cho replay)
+ * HISTORY_GET {match_id}         -> ok {ships_a, ships_b, moves: [...], ...}  (dùng cho replay)
+ *
+ * Định dạng đầy đủ của từng bản tin: docs/protocol.md
+ * Cài đặt mẫu chạy được (Node): client/scripts/mock-server.cjs - xem ROUTES.GAME_FIRE, doFire(), endMatch()
  *
  * Kết thúc trận: MATCH_END {match_id, winner_id, loser_id, reason, elo_change}
  *   reason: ALL_SHIPS_SUNK | SURRENDER | RECONNECT_TIMEOUT | TURN_TIMEOUT_LIMIT
@@ -66,8 +70,7 @@ void handle_game_fire(client_t *c, const char *type, int req_id, cJSON *data)
      *  2. rules_fire() trên bàn của đối thủ
      *  3. hợp lệ -> tăng move_no, lưu nước đi, gửi FIRE_RESULT cho CẢ HAI
      *  4. rules_all_sunk() -> kết thúc trận (MATCH_END, lưu DB)
-     *     ngược lại -> MISS thì đổi lượt (HIT/SUNK có bắn tiếp hay không
-     *     là luật nhóm tự chọn, ghi rõ trong docs/protocol.md) */
+     *     ngược lại -> đổi lượt (luật nhóm đã chốt: mỗi phát bắn đều đổi lượt) */
     reply_not_implemented(c, type, req_id);
 }
 

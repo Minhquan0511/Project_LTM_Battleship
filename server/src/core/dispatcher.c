@@ -1,36 +1,33 @@
 /*
  * dispatcher.c - Kiểm tra JSON và chuyển bản tin tới handler.
  *
+ * Người làm: Nguyễn Minh Quân (mục 2 - khung giao thức).
+ * Bảng g_routes dùng chung: ai cài handler nào thì thêm dòng của mình.
+ *
  * Muốn thêm một loại bản tin mới:
  *   1. Viết handler trong handlers/xxx.c và khai báo trong handlers.h
  *   2. Thêm một dòng vào bảng g_routes bên dưới
  *   3. Cập nhật docs/protocol.md và client/src/api/protocol.js
  */
-#include <stdio.h>
-#include <string.h>
-#include <time.h>
-
 #include "dispatcher.h"
 #include "handlers.h"
 #include "reply.h"
 #include "log.h"
 
-/* ---------- Các handler hệ thống (không cần đăng nhập) ---------- */
+/* ---------- Các handler hệ thống (Quân - mục 2) ---------- */
 
-/* PING -> PONG: client dùng để kiểm tra kết nối còn sống */
+/* PING -> trả lời type "PONG" với {server_time} */
 static void handle_ping(client_t *c, const char *type, int req_id, cJSON *data)
 {
-    (void)type;
-    (void)data;
-    cJSON *out = cJSON_CreateObject();
-    cJSON_AddNumberToObject(out, "server_time", (double)time(NULL));
-    reply_ok(c, "PONG", req_id, out);
+    (void)c; (void)type; (void)req_id; (void)data;
+    /* TODO(Quân) */
 }
 
-/* ECHO: trả lại nguyên "data", dùng để test đường truyền khi chưa có chức năng nào */
+/* ECHO: trả lại nguyên "data" */
 static void handle_echo(client_t *c, const char *type, int req_id, cJSON *data)
 {
-    reply_ok(c, type, req_id, cJSON_Duplicate(data, 1));
+    (void)c; (void)type; (void)req_id; (void)data;
+    /* TODO(Quân) */
 }
 
 /* ---------- Bảng ánh xạ type -> handler ---------- */
@@ -75,63 +72,17 @@ static const route_t g_routes[] = {
     { NULL, NULL, 0 }
 };
 
-static const route_t *find_route(const char *type)
-{
-    for (int i = 0; g_routes[i].type != NULL; i++) {
-        if (strcmp(g_routes[i].type, type) == 0) {
-            return &g_routes[i];
-        }
-    }
-    return NULL;
-}
-
 void dispatcher_handle(client_t *c, const char *json, size_t len)
 {
-    cJSON *msg = cJSON_ParseWithLength(json, len);
-    if (msg == NULL || !cJSON_IsObject(msg)) {
-        reply_error(c, "ERROR", NO_REQ_ID, "BAD_JSON", "JSON sai dinh dang");
-        cJSON_Delete(msg);
-        return;
-    }
-
-    /* req_id là tuỳ chọn; client dùng để ghép phản hồi với yêu cầu */
-    int req_id = NO_REQ_ID;
-    cJSON *req_item = cJSON_GetObjectItemCaseSensitive(msg, "req_id");
-    if (cJSON_IsNumber(req_item)) {
-        req_id = req_item->valueint;
-    }
-
-    cJSON *type_item = cJSON_GetObjectItemCaseSensitive(msg, "type");
-    if (!cJSON_IsString(type_item) || type_item->valuestring[0] == '\0') {
-        reply_error(c, "ERROR", req_id, "MISSING_TYPE", "Thieu truong type");
-        cJSON_Delete(msg);
-        return;
-    }
-    const char *type = type_item->valuestring;
-
-    const route_t *route = find_route(type);
-    if (route == NULL) {
-        reply_error(c, type, req_id, "UNKNOWN_TYPE", "Loai ban tin khong ton tai");
-        cJSON_Delete(msg);
-        return;
-    }
-
-    if (route->need_login && c->user_id == NO_USER) {
-        reply_error(c, type, req_id, "NOT_LOGGED_IN", "Can dang nhap truoc");
-        cJSON_Delete(msg);
-        return;
-    }
-
-    /* Bảo đảm handler luôn nhận được một object "data" (có thể rỗng) */
-    cJSON *data = cJSON_GetObjectItemCaseSensitive(msg, "data");
-    if (!cJSON_IsObject(data)) {
-        cJSON_DeleteItemFromObjectCaseSensitive(msg, "data");
-        data = cJSON_AddObjectToObject(msg, "data");
-    }
-
-    if (strcmp(type, "PING") != 0) {
-        log_write(LOG_INFO, c->conn_id, c->user_id, type, "nhan yeu cau req_id=%d", req_id);
-    }
-    route->fn(c, type, req_id, data);
-    cJSON_Delete(msg);
+    (void)c;
+    (void)json;
+    (void)len;
+    (void)g_routes;
+    /* TODO(Quân):
+     *  1. cJSON_ParseWithLength; sai -> lỗi BAD_JSON
+     *  2. đọc "req_id" (tuỳ chọn) và "type"; thiếu type -> MISSING_TYPE
+     *  3. tìm trong g_routes; không có -> UNKNOWN_TYPE
+     *  4. need_login mà c->user_id == NO_USER -> NOT_LOGGED_IN
+     *  5. bảo đảm có object "data" (có thể rỗng) rồi gọi route->fn(c, type, req_id, data)
+     *  6. cJSON_Delete */
 }

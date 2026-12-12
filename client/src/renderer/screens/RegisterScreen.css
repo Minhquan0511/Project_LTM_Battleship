@@ -1,0 +1,93 @@
+/* "09 / 42 · Đăng ký" */
+.reg__chip {
+  position: absolute;
+  padding-left: 12px;
+  background: var(--color-mint);
+  border-radius: 16px;
+  font-size: 10px;
+  color: var(--color-teal-ink);
+}
+
+.reg__title {
+  font-size: 49px;
+  line-height: 56px;
+}
+
+.reg__lead {
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--color-ink-body);
+}
+
+.reg__art {
+  position: absolute !important;
+  left: 71px;
+  top: 344px;
+}
+
+.reg__session {
+  position: absolute;
+  margin: 0;
+  padding: 13px 0 0 16px;
+  background: var(--color-surface);
+  border: 2px solid #d0e7f0;
+  border-radius: 14px;
+  font-size: 12px;
+  color: var(--color-ink-body);
+}
+
+.reg__card {
+  border-radius: 26px;
+}
+
+.reg__card-title {
+  font-size: 32px;
+}
+
+.reg__subtitle {
+  font-size: 15px;
+  color: var(--color-ink-muted);
+}
+
+.reg__label {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--color-ink-label);
+}
+
+.reg__field {
+  position: absolute;
+  margin: 0;
+}
+
+.reg__error {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--color-error-ink);
+}
+
+.reg__hint {
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.reg__switch {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-teal-ink);
+  white-space: pre;
+}
+
+.reg__switch:hover {
+  text-decoration: underline;
+}
+
+.reg__note {
+  position: absolute;
+  margin: 0;
+  padding: 10px 0 0 14px;
+  background: #edf8fd;
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--color-ink-body);
+}

@@ -1,0 +1,116 @@
+/* Figma "Thanh điều hướng" phiên bản 2 (khung 24–68): mọi vị trí đều tính từ mép trái 1440px */
+.topbar2 {
+  position: relative;
+  height: 88px;
+  flex-shrink: 0;
+  background: var(--color-surface);
+  border-bottom: 2px solid var(--color-line);
+}
+
+.topbar2__badge {
+  position: absolute;
+  left: 32px;
+  top: 22px;
+  width: 44px;
+  height: 44px;
+  padding: 6.16px 0 0 7.04px;
+  background: var(--color-teal);
+  border: 1.76px solid var(--color-ink);
+  border-radius: 14.08px;
+}
+
+.topbar2__title {
+  position: absolute;
+  left: 86px;
+  top: 24px;
+  font-size: 23px;
+  line-height: 29px;
+}
+
+.topbar2__nav {
+  position: absolute;
+  left: 276px;
+  top: 22px;
+  display: flex;
+  gap: 7px;
+}
+
+.topbar2__item {
+  height: 44px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+.topbar2__item:hover {
+  background: #f0faff;
+}
+
+.topbar2__item.is-active {
+  background: #ddf6f2;
+}
+
+.topbar2__bell {
+  position: absolute;
+  left: 1010px;
+  top: 22px;
+  width: 98px;
+  height: 44px;
+  display: flex;
+  align-items: flex-start;
+  padding: 9px 0 0 11px;
+  background: #fff3cf;
+  border: 1px solid #b7d9e8;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.topbar2__bell span {
+  margin-left: 20px; /* số tại x 55 */
+}
+
+.topbar2__account {
+  position: absolute;
+  left: 1128px;
+  top: 16px;
+  width: 280px;
+  height: 56px;
+  background: #f0faff;
+  border: 2px solid var(--color-ink);
+  border-radius: 16px;
+  text-align: left;
+}
+
+.topbar2__avatar {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  background: #c9ebff;
+  border-radius: 12px;
+}
+
+.topbar2__line1,
+.topbar2__line2 {
+  position: absolute;
+  left: 54px;
+  font-size: 16px;
+  line-height: 22px;
+  white-space: pre;
+}
+
+.topbar2__line1 {
+  top: 5px;
+  font-weight: 800;
+}
+
+.topbar2__line2 {
+  top: 28px;
+  font-weight: 400;
+}

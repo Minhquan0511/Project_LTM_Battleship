@@ -1,0 +1,39 @@
+.footer2 {
+  position: relative;
+  height: 72px;
+  flex-shrink: 0;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--color-ink);
+}
+
+.footer2::before {
+  content: '';
+  position: absolute;
+  left: 48px;
+  top: 0;
+  width: 1344px;
+  height: 2px;
+  background: var(--color-line);
+}
+
+.footer2 > span {
+  position: absolute;
+  top: 25px;
+  white-space: nowrap;
+}
+
+.footer2__brand {
+  left: 48px;
+  font-weight: 800;
+}
+
+.footer2__tagline {
+  left: 318px;
+  font-weight: 400;
+}
+
+.footer2__status {
+  left: 1070px;
+  font-weight: 700;
+}

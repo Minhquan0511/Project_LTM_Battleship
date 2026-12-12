@@ -1,0 +1,232 @@
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-weight: 700;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+p,
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+input::placeholder {
+  color: inherit;
+  opacity: 1;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-teal);
+  outline-offset: 2px;
+}
+
+img {
+  display: block;
+}
+
+/* ---------- Khung ứng dụng: canvas 1440px, co giãn theo cửa sổ ---------- */
+.viewport {
+  height: 100%;
+  overflow: auto;
+}
+
+.frame {
+  width: var(--frame-width);
+  min-height: 1000px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-page);
+}
+
+.content {
+  position: relative;
+  height: 840px;
+  padding: 0 var(--gutter);
+  overflow: hidden;
+}
+
+/* ---------- Kiểu chữ dùng chung ---------- */
+.display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--color-ink-eyebrow);
+  white-space: pre;
+}
+
+.muted {
+  color: var(--color-ink-muted);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* ---------- Tiêu đề trang (breadcrumb / tiêu đề / mô tả) ----------
+   Figma: breadcrumb top 22 · tiêu đề 36px top 44 · mô tả 15px top 97 */
+.page-header {
+  padding-top: 22px;
+}
+
+.page-header__title {
+  font-size: 36px;
+  margin-top: 7px; /* 44 − (22 + 15) */
+}
+
+.page-header__subtitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-ink-muted);
+  margin-top: -4.7px; /* 97 − (44 + 57.7) */
+  white-space: nowrap;
+}
+
+/* ---------- Thẻ & huy hiệu ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 800;
+  white-space: pre;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.frame {
+  zoom: var(--frame-zoom, 1);
+}
+
+/* Khung minh hoạ chiến hạm: mặc định relative, màn hình có thể ghi đè thành absolute */
+.hero-ship {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Trang danh mục: không giới hạn chiều cao */
+.frame--free {
+  min-height: 100%;
+}
+
+.content-free {
+  overflow: visible;
+}
+
+.viewport:has(.frame--free) {
+  overflow-y: auto;
+}
+
+/* ---------- Khối dùng chung cho các màn đặt theo toạ độ Figma ---------- */
+.canvas {
+  position: relative;
+  width: 1440px;
+  height: 840px;
+  margin: 0 calc(var(--gutter) * -1);
+}
+
+.abs {
+  position: absolute;
+  white-space: nowrap;
+}
+
+.panel {
+  position: absolute;
+  overflow: hidden;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.panel--soft {
+  border-color: var(--color-line);
+  border-radius: var(--radius-card);
+}
+
+/* Nút gạt bật/tắt (Figma "Bật phòng riêng": 44 × 25) */
+.switch {
+  position: relative;
+  width: 44px;
+  height: 25px;
+  flex-shrink: 0;
+  background: #d5e4ea;
+  border: 2px solid var(--color-ink);
+  border-radius: 13px;
+  transition: background 120ms ease;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  background: var(--color-surface);
+  border-radius: 9px;
+  transition: left 120ms ease;
+}
+
+.switch[aria-checked='true'] {
+  background: #35bdb3;
+}
+
+.switch[aria-checked='true']::after {
+  left: 20px;
+}
+
+/* Mũi tên ▾ trong Figma nhỏ hơn glyph dự phòng của hệ thống */
+.caret {
+  display: inline-block;
+  font-size: 9px;
+  vertical-align: 2px;
+}

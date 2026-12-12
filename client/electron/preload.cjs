@@ -1,14 +1,16 @@
 /**
  * preload.cjs - Cầu nối an toàn giữa React và Electron main.
  *
- * React chỉ thấy window.battleship với đúng 3 hàm dưới đây,
- * không thấy socket, không thấy Node.
+ * React chỉ thấy window.battleship với các hàm dưới đây,
+ * không thấy socket, không thấy Node. Kiểu dữ liệu: src/renderer/net/bridge.ts
  */
 'use strict';
 
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('battleship', {
+  platform: process.platform,
+
   /** Gửi bản tin lên server. Trả về Promise<boolean> (false nếu chưa kết nối). */
   send: (msg) => ipcRenderer.invoke('net:send', msg),
 

@@ -1,0 +1,207 @@
+/* "03 · Phòng chờ" – toạ độ theo khung Nội dung 1440 × 840 */
+.room-code {
+  position: absolute;
+  background: var(--color-cream);
+  border: 2px solid #e2c56e;
+  border-radius: 16px;
+}
+
+.room-code__label {
+  font-size: 10px;
+  font-weight: 800;
+  color: #8b742e;
+}
+
+.room-code__value {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.room-code__copy {
+  padding-bottom: 2px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.room-code__copy:hover {
+  background: var(--color-surface-soft);
+}
+
+.room-vs {
+  display: grid;
+  place-items: center;
+  padding-bottom: 2px;
+  background: var(--color-yellow);
+  border: 2px solid var(--color-ink);
+  border-radius: 26px;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+/* ---- Thẻ thuyền trưởng ---- */
+.room-card__role {
+  font-size: 10px;
+  font-weight: 800;
+  color: #5c8192;
+}
+
+.room-card__ready {
+  display: flex;
+  align-items: center;
+  padding-left: 13px;
+  background: var(--color-surface);
+  border-radius: 14px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #18877c;
+  white-space: pre;
+}
+
+.room-card__art {
+  position: absolute !important;
+  left: 97px;
+  top: 53px;
+  border-radius: 18px;
+}
+
+.room-card__name {
+  font-size: 29px;
+}
+
+.room-card__rank {
+  font-size: 13px;
+  color: #5c8192;
+}
+
+.room-card__rule,
+.room-chat__rule {
+  margin: 0;
+  border: 0;
+  background: #b9d8dd;
+}
+
+.room-card__ping {
+  font-size: 12px;
+  color: var(--color-teal-ink);
+}
+
+/* ---- Luật ra khơi ---- */
+.room-rules__title {
+  font-size: 26px;
+}
+
+.room-rules__key {
+  font-size: 14px;
+  color: var(--color-ink-muted);
+}
+
+.room-rules__value {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.room-private {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  background: #f1f8fb;
+  border-radius: 12px;
+  font-size: 13px;
+  color: var(--color-ink-body);
+}
+
+/* ---- Chat ---- */
+.room-chat__title {
+  font-size: 24px;
+}
+
+.room-chat__count {
+  font-size: 12px;
+  color: var(--color-teal-ink);
+}
+
+.room-chat__rule {
+  background: #dbebf0;
+}
+
+.room-chat__who {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.room-chat__who.is-system {
+  font-size: 11px;
+  color: #7f9aa8;
+}
+
+.room-chat__who.is-kraken {
+  color: #2799a1;
+}
+
+.room-chat__who.is-me {
+  color: #d48a23;
+}
+
+.room-chat__text {
+  font-size: 14px;
+}
+
+.room-chat__text.is-system {
+  font-size: 13px;
+  color: var(--color-ink-muted);
+}
+
+.room-chat__input {
+  padding: 0 12px;
+  background: #f2f9fc;
+  border: 2px solid var(--color-line);
+  border-radius: 13px;
+  font-size: 13px;
+  font-weight: 700;
+  outline: none;
+}
+
+.room-chat__input::placeholder {
+  color: #7f9aa8;
+}
+
+.room-chat__input:focus {
+  border-color: var(--color-teal);
+}
+
+.room-chat__send {
+  background: var(--color-teal);
+  border: 2px solid var(--color-ink);
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: pre;
+}
+
+/* ---- Mẹo ---- */
+.room-tip {
+  position: absolute;
+  background: var(--color-lavender);
+  border: 2px solid #beb4ea;
+  border-radius: var(--radius-card);
+}
+
+.room-tip__text {
+  font-size: 15px;
+  color: #6a6791;
+}
+
+.room-tip__leave {
+  font-size: 14px;
+  font-weight: 800;
+  color: #65618d;
+  white-space: pre;
+}
+
+.room-tip__leave:hover {
+  color: var(--color-ink);
+}

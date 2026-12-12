@@ -1,0 +1,39 @@
+/* Figma "Chân trang": cao 72, viền trên 1px #c5e4ed rộng 1344, chữ 12px tại top 26 */
+.footer {
+  height: 72px;
+  flex-shrink: 0;
+  padding: 0 var(--gutter);
+}
+
+.footer__inner {
+  height: 100%;
+  display: grid;
+  /* các cột bắt đầu tại x = 48 · 215 · 756 · 1110 · 1244 */
+  grid-template-columns: 167px 541px 354px 134px 1fr;
+  align-items: start;
+  padding-top: 25px; /* 26 − 1px viền */
+  border-top: 1px solid var(--color-line);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-ink-muted);
+  white-space: pre;
+}
+
+.footer__brand {
+  font-weight: 800;
+  color: var(--color-ink-footer);
+}
+
+.footer__online {
+  color: var(--color-teal-ink);
+}
+
+.footer__link {
+  justify-self: start;
+  color: var(--color-ink-footer);
+  font-weight: 700;
+}
+
+.footer__link:hover {
+  color: var(--color-ink);
+}

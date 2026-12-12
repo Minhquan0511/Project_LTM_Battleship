@@ -1,0 +1,28 @@
+.account-tabs {
+  position: absolute;
+  background: var(--color-surface);
+  border: 2px solid var(--color-line);
+  border-radius: 18px;
+}
+
+.account-tabs__tab {
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-ink-muted);
+}
+
+.account-tabs__tab:hover:not(.is-active) {
+  color: var(--color-ink);
+}
+
+.account-tabs__tab.is-active {
+  background: var(--color-mint);
+  color: var(--color-teal-ink);
+}
+
+.account-tabs__who {
+  font-size: 13px;
+  color: var(--color-ink-muted);
+  white-space: pre;
+}

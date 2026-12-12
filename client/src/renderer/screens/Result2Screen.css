@@ -1,0 +1,146 @@
+/* Màn kết quả phiên bản 2 (khung 39, 56, 64, 68) */
+.r2 {
+  font-weight: 800;
+}
+
+.r2__confetti {
+  position: absolute;
+  border-radius: 3px;
+  transform: rotate(-25deg);
+}
+
+.r2__medal {
+  border: 2px solid;
+  border-radius: 74px;
+}
+
+.r2__medal.is-win {
+  padding: 21px 0 0 24px;
+  background: var(--color-cream);
+  border-color: #e1bc5d;
+}
+
+.r2__medal.is-loss {
+  padding: 28px;
+  background: var(--color-sky);
+  border-color: #9ac8e7;
+}
+
+.r2__title {
+  font-size: 43px;
+}
+
+.r2__sub {
+  font-size: 16px;
+  color: var(--color-ink-muted);
+}
+
+.r2__summary {
+  border-radius: 26px;
+}
+
+.r2__mode {
+  padding: 8px 0 0 41px;
+  background: #e8f5fa;
+  border-radius: 14px;
+  font-size: 10px;
+  color: var(--color-ink-label);
+  white-space: pre;
+}
+
+.r2__name {
+  font-size: 28px;
+  color: var(--color-ink-muted);
+}
+
+.r2__name.is-winner,
+.r2__tag.is-winner {
+  color: var(--color-teal-ink);
+}
+
+.r2__tag {
+  font-size: 10px;
+  color: #7d95a3;
+}
+
+.r2__tag.is-muted {
+  color: #8298a5;
+}
+
+.r2__score {
+  font-size: 49px;
+  white-space: pre;
+}
+
+.r2__score-label {
+  font-size: 9px;
+  color: #8aa1ad;
+}
+
+.r2__rule {
+  margin: 0;
+  border: 0;
+  background: #d7e8f0;
+}
+
+.r2__stat {
+  font-size: 30px;
+}
+
+.r2__stat-label {
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.r2__saved {
+  position: absolute;
+  background: #fff3cf;
+  border: 2px solid var(--color-ink);
+  border-radius: 18px;
+}
+
+.r2__elo {
+  position: absolute;
+  background: var(--color-cream);
+  border: 2px solid #e3cc7d;
+  border-radius: 20px;
+}
+
+.r2__elo-note {
+  font-size: 12px;
+  font-weight: 700;
+  color: #9a8442;
+}
+
+.r2__elo-box {
+  background: var(--color-surface);
+  border: 2px solid #e7d28a;
+  border-radius: 14px;
+}
+
+.r2__btn {
+  border: 2px solid var(--color-ink);
+  border-radius: 14px;
+  box-shadow: var(--shadow-pop);
+  font-size: 16px;
+  font-weight: 800;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.r2__btn.is-primary {
+  background: var(--color-yellow);
+}
+
+.r2__btn.is-plain {
+  background: var(--color-surface);
+}
+
+.r2__btn.is-mint {
+  background: #e1f7f5;
+}
+
+.r2__btn:active {
+  transform: translateY(4px);
+  box-shadow: none;
+}

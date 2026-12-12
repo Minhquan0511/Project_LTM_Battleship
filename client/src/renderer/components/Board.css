@@ -1,0 +1,187 @@
+.board {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* Nhãn cột A–J nằm cao hơn lưới 26px; nhãn hàng 01–10 lệch trái 31–32px */
+.board__col-label,
+.board__row-label {
+  position: absolute;
+  font-weight: 800;
+  color: var(--color-ink-eyebrow);
+  pointer-events: none;
+}
+
+.board__col-label {
+  top: -26px;
+  text-align: center;
+}
+
+.board--cell-40 .board__col-label,
+.board--cell-40 .board__row-label {
+  font-size: 12px;
+}
+
+.board--cell-36 .board__col-label,
+.board--cell-36 .board__row-label {
+  font-size: 11px;
+}
+
+.board--cell-40 .board__row-label {
+  left: -32px;
+}
+
+.board--cell-36 .board__row-label {
+  left: -31px;
+}
+
+/* ---- Vùng biển ---- */
+.board__sea {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 2px solid var(--board-line);
+}
+
+.board--cell-40 .board__sea {
+  border-radius: 3px;
+  background: #dff4fc;
+}
+
+.board--cell-36 .board__sea {
+  border-radius: 2px;
+  background: #e6f5fd;
+}
+
+/* Lớp ô bắt đầu tại −2px, đè lên viền khung như trong Figma */
+.board__cells {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  display: grid;
+}
+
+/* Lớp phủ dùng hệ toạ độ của khung lưới (đã trừ viền) giống Figma */
+.board__overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.board__cell {
+  border: 1px solid var(--board-cell-line);
+  padding: 0;
+  border-radius: 0;
+}
+
+.board--cell-40 .board__cell {
+  border-color: #b2d7e8;
+}
+
+/* Bảng màu ô xen kẽ theo từng loại lưới trong Figma */
+.board--setup .board__cell.is-dark,
+.board--home .board__cell.is-dark {
+  background: #e2f4fc;
+}
+
+.board--setup .board__cell.is-light,
+.board--home .board__cell.is-light {
+  background: #eaf8fe;
+}
+
+.board--enemy .board__cell.is-dark {
+  background: #e5f4fa;
+}
+
+.board--enemy .board__cell.is-light {
+  background: #edf8fc;
+}
+
+button.board__cell:not(:disabled) {
+  cursor: crosshair;
+}
+
+.board--enemy button.board__cell:not(:disabled):hover {
+  background: #fff6d6;
+}
+
+.board--setup button.board__cell {
+  cursor: pointer;
+}
+
+.board__ship,
+.board__mark {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.board__mark img {
+  width: 100%;
+  height: 100%;
+}
+
+/* Ô tàu đối thủ đã bị đánh chìm: 32 × 32, nền #ffbeaa, viền 2px #d97b61 */
+.board__mark--sunk {
+  background: var(--board-hit-bg);
+  border: 2px solid var(--board-hit-line);
+  border-radius: 5px;
+}
+
+.board__mark--sunk img {
+  width: 20px;
+  height: 20px;
+}
+
+/* Ô đang ngắm: 34 × 34, nền #ffe491, viền 2px mực */
+.board__mark--target {
+  background: var(--board-target-bg);
+  border: 2px solid var(--color-ink);
+  border-radius: 5px;
+}
+
+.board__mark--target img {
+  width: 24px;
+  height: 24px;
+}
+
+/* Bóng xem trước khi đặt tàu */
+.board__preview {
+  position: absolute;
+  border-radius: 8px;
+  border: 2px dashed var(--color-teal-ink);
+  background: rgb(81 211 203 / 0.22);
+}
+
+.board__preview.is-invalid {
+  border-color: var(--color-error-line);
+  background: rgb(212 119 99 / 0.2);
+}
+
+/* ---- Bàn cờ phiên bản 2 (khung 28, 57–59, 63, 65) ---- */
+.board--v2 .board__col-label,
+.board--v2 .board__row-label {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  color: var(--color-ink);
+}
+
+.board--v2 .board__col-label {
+  top: -30px;
+  margin-left: 2px;
+}
+
+.board--v2 .board__row-label {
+  left: -46px;
+  width: 32px;
+  margin-top: -2px; /* nhãn 01 tại y 8 trong lưới */
+  text-align: center;
+}
+
+.board__hit-cell {
+  position: absolute;
+  background: #ffd8c8;
+  border: 1px solid #b7d9e8;
+}

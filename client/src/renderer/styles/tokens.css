@@ -1,0 +1,78 @@
+/*
+ * Design tokens lấy từ Figma "V1.0" (Battleship Online).
+ * Màu, font và bán kính đều khớp giá trị hex/px trong file thiết kế.
+ */
+:root {
+  /* ---- Typography ---- */
+  --font-display: 'Baloo 2', 'Nunito', system-ui, sans-serif; /* tiêu đề – ExtraBold 800 */
+  --font-body: 'Nunito', system-ui, sans-serif; /* nội dung – 400 / 700 / 800 */
+
+  /* ---- Nền & bề mặt ---- */
+  --color-page: #f0faff;
+  --color-surface: #ffffff;
+  --color-surface-soft: #f4fafd;
+  --color-surface-input: #f7fbfd;
+  --color-surface-row: #f5fafc;
+
+  /* ---- Mực (chữ & viền đậm) ---- */
+  --color-ink: #173b54;
+  --color-ink-muted: #6b8798;
+  --color-ink-body: #5b7d92;
+  --color-ink-soft: #55778c;
+  --color-ink-label: #557c92;
+  --color-ink-eyebrow: #528093;
+  --color-ink-footer: #507b91;
+
+  /* ---- Viền nhạt ---- */
+  --color-line: #c5e4ed;
+  --color-line-input: #a9ccde;
+
+  /* ---- Ngọc lam (thương hiệu) ---- */
+  --color-teal: #51d3cb;
+  --color-teal-ink: #168d89;
+  --color-teal-ink-strong: #127b79;
+  --color-teal-chip-ink: #147f75;
+  --color-mint: #def6f3;
+  --color-mint-nav: #e1f7f5;
+  --color-mint-chip: #dcf5ed;
+
+  /* ---- Vàng (hành động chính) ---- */
+  --color-yellow: #ffd35a;
+  --color-cream: #fff1ce;
+  --color-coin-bg: #fff3cc;
+  --color-coin-line: #f2d681;
+  --color-coin-star: #ca8a13;
+  --color-coin-ink: #87601e;
+
+  /* ---- Màu phụ cho thẻ ---- */
+  --color-lavender: #eae7ff;
+  --color-sky: #e4f1fe;
+  --color-peach: #ffe6db;
+
+  /* ---- Lỗi ---- */
+  --color-error-line: #d47763;
+  --color-error-bg: #fff0e8;
+  --color-error-box-line: #f0b6a6;
+  --color-error-ink: #b45440;
+
+  /* ---- Bàn cờ ---- */
+  --board-line: #508aa4;
+  --board-cell-line: #b7d9e8;
+  --board-hit-bg: #ffbeaa;
+  --board-hit-line: #d97b61;
+  --board-target-bg: #ffe491;
+
+  /* ---- Bán kính ---- */
+  --radius-button: 14px;
+  --radius-button-sm: 13px;
+  --radius-input: 12px;
+  --radius-card: 22px;
+  --radius-panel: 24px;
+
+  /* ---- Đổ bóng "nổi" của nút chính ---- */
+  --shadow-pop: 0 4px 0 0 var(--color-ink);
+
+  /* ---- Khung thiết kế ---- */
+  --frame-width: 1440px;
+  --gutter: 48px;
+}

@@ -1,0 +1,56 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 2px solid var(--color-ink);
+  color: var(--color-ink);
+  font-weight: 800;
+  white-space: pre;
+  transition:
+    transform 80ms ease,
+    box-shadow 80ms ease,
+    filter 120ms ease;
+}
+
+.btn--primary {
+  background: var(--color-yellow);
+}
+
+.btn--secondary {
+  background: var(--color-surface);
+}
+
+.btn--mint {
+  background: var(--color-mint-nav);
+}
+
+.btn--muted {
+  background: #e7eff3;
+}
+
+.btn--pop {
+  box-shadow: var(--shadow-pop);
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.btn--pop:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 0 var(--color-ink);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+}
+
+/* "Đang đấu" trong sảnh: nút xám nhưng vẫn rõ chữ như Figma */
+.btn--muted:disabled {
+  opacity: 1;
+}

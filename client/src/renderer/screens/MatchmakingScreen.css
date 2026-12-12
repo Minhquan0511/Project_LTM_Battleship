@@ -1,0 +1,93 @@
+/* "12 · Đang tìm trận" */
+.queue {
+  border-radius: 28px;
+}
+
+.queue__radar {
+  display: flex;
+  padding: 24px 0 0 26px;
+  background: var(--color-mint);
+  border: 2px solid #92d9d3;
+  border-radius: 90px;
+}
+
+.queue__radar img {
+  animation: radar-spin 6s linear infinite;
+}
+
+@keyframes radar-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .queue__radar img {
+    animation: none;
+  }
+}
+
+.queue__center {
+  text-align: center;
+  white-space: pre;
+}
+
+.queue__title {
+  font-size: 31px;
+}
+
+.queue__clock {
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--color-teal-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.queue__box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 14px;
+  border-radius: 18px;
+  font-weight: 800;
+}
+
+.queue__box--mine {
+  background: var(--color-sky);
+}
+
+.queue__box--range {
+  background: var(--color-cream);
+}
+
+.queue__box-label {
+  font-size: 10px;
+  color: #658397;
+}
+
+.queue__box--range .queue__box-label {
+  color: #8d793a;
+}
+
+.queue__box-value {
+  margin-top: 4.36px; /* y 33 */
+  font-size: 25px;
+  line-height: normal;
+}
+
+.queue__box-range {
+  margin-top: 9.36px; /* y 37 */
+  font-size: 17px;
+}
+
+.queue__hint {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-ink-muted);
+}
+
+.queue__steps {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--color-teal-ink);
+}

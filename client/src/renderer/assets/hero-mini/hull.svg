@@ -1,0 +1,35 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="122.04" height="39.4562" viewBox="0 0 122.04 39.4562" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Coque profilee">
+<path id="Vector" d="M0.405003 10.2687C28.755 16.7487 66.285 25.6587 121.635 7.83866C115.425 25.1187 94.095 36.1887 66.555 38.6187C34.695 41.3187 11.205 31.3287 0.405003 10.2687Z" fill="url(#paint0_linear_0_63)" stroke-width="0.81" stroke-linejoin="round" stroke="#23475D"/>
+<path id="Vector_2" d="M0.405003 10.2687C16.335 13.7787 33.075 18.0987 53.595 19.1787L51.705 34.8387C27.675 31.8687 10.125 24.5787 0.405003 10.2687Z" fill="url(#paint1_linear_0_63)" stroke-width="0.81" stroke-linejoin="round" stroke="#23475D"/>
+<path id="Vector_3" d="M3.105 13.5087C38.205 23.4987 76.545 25.9287 118.395 11.6187" stroke-width="1.89" stroke-linejoin="round" stroke="#FFDA7C"/>
+<path id="Vector_4" d="M13.095 25.3887C38.205 38.0787 74.385 40.7787 108.135 24.3087" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" stroke="#215B89"/>
+<path id="Vector_5" d="M9.855 17.5587C19.575 23.7687 30.375 27.5487 41.985 28.8987" stroke-width="1.08" stroke-linecap="round" stroke-linejoin="round" stroke="#D4FFF3"/>
+<path id="Vector_6" d="M0.405003 10.2687C34.695 -0.531338 84.105 -4.04134 121.635 7.83866C89.775 22.1487 39.555 26.1987 0.405003 10.2687Z" fill="url(#paint2_linear_0_63)" stroke-width="0.81" stroke-linejoin="round" stroke="#23475D"/>
+<path id="Vector_7" d="M5.535 9.72866C43.065 0.818664 80.055 -1.88134 115.425 7.56866" stroke-width="0.81" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path id="Vector_8" d="M18.765 13.2387C46.035 18.9087 77.895 18.9087 107.055 10.8087" stroke-width="0.54" stroke-linejoin="round" stroke="#EBC489"/>
+<g id="Group">
+<path id="Vector_9" d="M66.4297 30.7645C67.7618 30.9281 69.0184 29.6209 69.2364 27.8448C69.4545 26.0687 68.5515 24.4964 67.2194 24.3328C65.8874 24.1692 64.6307 25.4764 64.4127 27.2525C64.1946 29.0286 65.0977 30.6009 66.4297 30.7645Z" fill="#FFDF87" stroke-width="0.648" stroke-linejoin="round" stroke="#23475D"/>
+<path id="Vector_10" d="M78.3009 28.5578C79.6137 28.8369 80.9794 27.6442 81.3515 25.8939C81.7235 24.1436 80.9609 22.4985 79.6482 22.2195C78.3355 21.9404 76.9697 23.1331 76.5977 24.8834C76.2256 26.6337 76.9882 28.2788 78.3009 28.5578Z" fill="#FFDF87" stroke-width="0.648" stroke-linejoin="round" stroke="#23475D"/>
+<path id="Vector_11" d="M90.1233 24.9601C91.3997 25.3748 92.8827 24.3314 93.4356 22.6296C93.9886 20.9277 93.4021 19.2119 92.1258 18.7972C90.8494 18.3825 89.3664 19.4259 88.8135 21.1277C88.2605 22.8296 88.847 24.5454 90.1233 24.9601Z" fill="#FFDF87" stroke-width="0.648" stroke-linejoin="round" stroke="#23475D"/>
+</g>
+<g id="Group_2">
+<path id="Vector_12" d="M66.285 25.9287L66.555 27.2787M78.435 23.7687L78.705 24.8487M90.315 20.7987L90.585 21.8787" stroke-width="0.945" stroke-linecap="round" stroke-linejoin="round" stroke="#FFF6CB"/>
+</g>
+<path id="Vector_13" d="M31.725 19.9887V25.3887M29.295 22.6887C29.295 26.4687 34.695 27.5487 34.695 23.7687M30.915 19.4487H32.535M31.185 24.8487L31.455 26.1987" stroke-width="0.54" stroke-linejoin="round" stroke="#218A95"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_63" x1="64.665" y1="9.72866" x2="64.665" y2="39.1587" gradientUnits="userSpaceOnUse">
+<stop stop-color="#4BAADC"/>
+<stop offset="1" stop-color="#2268A6"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_63" x1="20.385" y1="10.2687" x2="30.645" y2="32.4087" gradientUnits="userSpaceOnUse">
+<stop stop-color="#83EBDA"/>
+<stop offset="1" stop-color="#28B7B3"/>
+</linearGradient>
+<linearGradient id="paint2_linear_0_63" x1="57.915" y1="-3.23134" x2="60.615" y2="21.0687" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFF9E4"/>
+<stop offset="1" stop-color="#FFE0A4"/>
+</linearGradient>
+</defs>
+</svg>

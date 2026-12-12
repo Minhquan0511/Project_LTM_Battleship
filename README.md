@@ -3,55 +3,60 @@
 Bài tập lớn môn Lập trình mạng, nhóm 9: Nguyễn Minh Quân (20235814), Đào Bảo Trâm (20235848).
 
 - **Server:** C, POSIX socket, một luồng, I/O multiplexing bằng `select()`, dữ liệu trong SQLite.
-- **Client:** app desktop React + Tailwind chạy trong Electron. Process main của Electron giữ kết nối TCP.
+- **Client:** app desktop React + TypeScript chạy trong Electron, giao diện dựng từ Figma "V1.0". Process main của Electron giữ kết nối TCP.
 - **Giao thức:** 4 byte độ dài + JSON, xem [`docs/protocol.md`](docs/protocol.md).
 
 ## Cấu trúc
 
 ```
-server/                  server C
-  include/               file .h
-  src/main.c             vòng select()
-  src/net/               conn.c (bảng client, đọc/ghi), framing.c (tách bản tin)
-  src/core/              dispatcher.c, reply.c, session.c, timers.c
-  src/handlers/          auth.c, lobby.c (Quân) · match.c (Trâm)
-  src/game/              board.c, rules.c (Trâm) · ai.c (Quân): logic thuần
-  src/db/                db.c, user_repo.c (Quân), match_repo.c (Trâm)
-  src/util/              config.c, log.c, elo.c, crypto.c
-  sql/schema.sql         bảng Users, Matches, Moves
-  tests/test_board.c     unit test cho game/
-  tests/test_client.c    client dòng lệnh để test server
-client/
-  electron/main.cjs      tạo cửa sổ, cầu nối IPC
-  electron/preload.cjs   chỉ đưa window.battleship.{send,onMessage,onStatus,getStatus} sang React
-  electron/net/          framing.cjs, tcpClient.cjs (PING, tự kết nối lại, AUTH_RESUME)
-  src/api/protocol.js    tên bản tin, request() chờ phản hồi theo req_id
-  src/store/gameStore.js Zustand: mọi bản tin server -> state
-  src/game/fleet.js      đội tàu, kiểm tra đặt tàu phía client
-  src/screens/           9 màn hình
-  src/components/        Board, ShipPicker, TurnTimer, InviteList, StatusBar, Toast
-  scripts/net-smoke-test.cjs  test giao thức với server thật
-docs/protocol.md
+server/                     server C
+  include/                  file .h
+  src/main.c                vòng select()
+  src/net/                  conn.c (bảng client, đọc/ghi), framing.c (tách bản tin)
+  src/core/                 dispatcher.c, reply.c, session.c, timers.c
+  src/handlers/             auth.c, lobby.c (Quân) · match.c (Trâm)
+  src/game/                 board.c, rules.c (Trâm) · ai.c (Quân): logic thuần
+  src/db/                   db.c, user_repo.c (Quân), match_repo.c (Trâm)
+  src/util/                 config.c, log.c, elo.c, crypto.c
+  sql/schema.sql            bảng Users, Matches, Moves
+  tests/test_board.c        unit test cho game/
+  tests/test_client.c       client dòng lệnh để test server
+client/                     app Electron + React (xem client/README.md)
+  electron/                 main.cjs, preload.cjs, net/ (TCP, PING, tự kết nối lại)
+  src/renderer/net/         protocol.ts, session.ts (store), bridge.ts, convert.ts
+  src/renderer/screens/     60 màn hình theo khung Figma
+  scripts/mock-server.cjs   server giả lập đúng giao thức, có bot "kraken"
+  scripts/mock-flow-test.cjs  36 bài kiểm thử cả luồng chơi qua TCP
+  scripts/net-smoke-test.cjs  7 bài kiểm thử tầng truyền dòng
+docs/protocol.md            đặc tả giao thức (bản tin, trường, mã lỗi, máy trạng thái, luật)
 ```
 
-Các chỗ còn phải làm đều có ghi chú `TODO(Quân)` hoặc `TODO(Trâm)`. Tìm nhanh bằng `grep -rn "TODO(Trâm" server client/src client/electron`.
+Các chỗ còn phải làm đều có ghi chú `TODO(Quân)` hoặc `TODO(Trâm)`. Tìm nhanh bằng `grep -rn "TODO(Trâm" server`.
 
-## Chạy server (Linux / WSL)
+### Phân công theo file (server C)
+
+| Người làm | Mục | File |
+|---|---|---|
+| Nguyễn Minh Quân | 1, 2 | `src/main.c`, `src/net/conn.c`, `src/net/framing.c`, `src/core/dispatcher.c`, `src/core/reply.c`, `tests/test_client.c` |
+| | 3, 4 | `src/handlers/auth.c` (trừ `AUTH_RESUME`), `src/core/session.c`, `src/util/crypto.c`, `src/db/user_repo.c` |
+| | 5, 6, 7, 14, 18 | `src/handlers/lobby.c`, `src/util/elo.c`, `src/game/ai.c` |
+| | 11 | `src/util/log.c` |
+| Đào Bảo Trâm | 8, 9, 10, 15, 16 | `src/handlers/match.c`, `src/game/board.c`, `src/game/rules.c`, `tests/test_board.c` |
+| | 12, 13 | `src/db/match_repo.c` |
+| | 19 | `src/core/timers.c`, `AUTH_RESUME` trong `auth.c`, phần trong trận của `session_on_disconnect()` |
+| | 17 | toàn bộ `client/` |
+| Dùng chung | | `include/*.h`, `Makefile`, `server.conf`, `src/util/config.c`, `src/db/db.c`, `sql/schema.sql`, bảng `g_routes` trong `dispatcher.c` |
+
+Các file của Quân hiện chỉ có khung (khai báo hàm + `TODO(Quân)`), server build được nhưng chưa nhận kết nối.
+
+## Chạy server C (Linux / WSL)
 
 ```bash
 sudo apt install build-essential libsqlite3-dev libssl-dev
 cd server
 make            # bin/server, bin/test_client
-make run        # chạy với server.conf (cổng 5500)
+make run        # chạy với server.conf (cổng 5500) - cần Quân cài xong main.c, conn.c, framing.c
 make test       # unit test game/ (sẽ FAIL cho tới khi cài xong board.c, rules.c)
-```
-
-Test bằng tay:
-
-```bash
-./bin/test_client 127.0.0.1 5500
-{"type":"PING","req_id":1}
-{"type":"ECHO","req_id":2,"data":{"hello":"world"}}
 ```
 
 ## Chạy client
@@ -61,29 +66,35 @@ Cần Node.js 20 trở lên.
 ```bash
 cd client
 npm install
-npm run dev        # Vite + Electron, có hot reload
-npm run test:net   # kiểm tra giao thức với server đang chạy (7 bài test)
-npm start          # build rồi chạy bản production
+npm run dev        # Vite + Electron, nối tới server ở 127.0.0.1:5500
 ```
 
-Server ở máy khác:
+Server C chưa có handler nào thì dùng mock server để chơi thử ngay:
 
 ```bash
-BATTLESHIP_HOST=192.168.1.10 BATTLESHIP_PORT=5500 npm run dev
+cd client
+npm run mock       # cửa sổ 1 (dừng server C trước, vì cùng cổng 5500)
+npm run dev        # cửa sổ 2
 ```
 
-Trên Windows PowerShell: `$env:BATTLESHIP_HOST="192.168.1.10"; npm run dev`
+Đăng kí tài khoản mới hoặc dùng `haidang` / `123456`, rồi thách đấu `kraken` (bot tự chơi) hoặc đấu với AI.
+Chi tiết, chế độ xem thiết kế (`#gallery`) và cách làm giao diện trên trình duyệt: xem [`client/README.md`](client/README.md).
 
-Nút **Test ECHO** trên thanh trạng thái gửi `ECHO` tới server để kiểm tra đường truyền React → Electron → TCP → server C và chiều ngược lại.
+## Kiểm tra server C có khớp giao thức không
+
+```bash
+cd server && make run                 # cửa sổ 1
+cd client && npm run test:net         # tầng truyền dòng: mục tiêu 7/7 khi Quân cài xong mục 1, 2
+cd client && npm run test:mock        # cả luồng chơi: mục tiêu 36/36 khi các handler cài xong
+```
 
 ## Trạng thái hiện tại
 
 | Phần | Trạng thái |
 |---|---|
-| Vòng `select()`, accept, đọc/ghi không chặn, bộ đệm ghi | Xong |
-| Tách bản tin (chia nhỏ, dính liền, giới hạn kích thước, JSON sai) | Xong, đã test |
-| Dispatcher, bảng route, kiểm tra đăng nhập | Xong, các handler đang trả `NOT_IMPLEMENTED` |
-| Log ra `server.log`, đọc `server.conf`, tạo bảng SQLite | Xong |
-| Electron: TCP, PING, tự kết nối lại, giữ session_id + AUTH_RESUME | Xong, đã test kết nối lại |
-| React: đăng nhập, đăng kí, sảnh, bố trí tàu, chơi, kết quả, xếp hạng, lịch sử, replay | Đã có giao diện, chờ server cài handler |
-| Logic game, handler, DB repo, ELO, AI, timers | TODO |
+| Server: phần của Quân (vòng `select()`, tách bản tin, dispatcher, phiên, tài khoản, sảnh, log, ELO, AI) | TODO(Quân), mới có khung |
+| Server: đọc `server.conf`, mở SQLite + tạo bảng | Xong (dùng chung) |
+| Server: phần của Trâm (logic game, `match.c`, `match_repo.c`, timers, AUTH_RESUME) | TODO(Trâm), mới có khung |
+| Client: Electron TCP, PING, tự kết nối lại, giữ session_id + AUTH_RESUME | Xong |
+| Client: 60 màn hình Figma; các màn chính nối dữ liệu thật | Xong, đã chạy thử với mock server |
+| Mock server + 36 bài kiểm thử luồng chơi | Xong, 36/36 |

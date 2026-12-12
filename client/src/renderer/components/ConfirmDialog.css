@@ -1,0 +1,118 @@
+.dialog-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgb(234 247 254 / 0.88);
+  animation: dialog-fade 140ms ease-out;
+}
+
+.dialog {
+  position: absolute;
+  left: 386px;
+  top: 151px;
+  width: 668px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: 28px;
+  box-shadow: 0 12px 28px rgb(39 94 122 / 0.14);
+  text-align: center;
+  animation: dialog-pop 160ms ease-out;
+}
+
+@keyframes dialog-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dialog-pop {
+  from {
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-layer,
+  .dialog {
+    animation: none;
+  }
+}
+
+.dialog__badge {
+  position: absolute;
+  left: 288px;
+  top: 25px;
+  width: 88px;
+  height: 88px;
+  padding: 20px;
+  border: 2px solid var(--color-ink);
+  border-radius: 29px;
+}
+
+.dialog__title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 130px;
+  font-size: 33px;
+}
+
+.dialog__subtitle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 185px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--color-ink-muted);
+}
+
+.dialog__detail {
+  position: absolute;
+  left: 26px;
+  top: 232px;
+  width: 612px;
+  padding-top: 18px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+/* Dòng thứ hai bắt đầu tại y 52 trong khối */
+.dialog__detail p + p {
+  margin-top: 14.9px;
+}
+
+.dialog__note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 411px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--color-ink-muted);
+}
+
+.dialog__actions {
+  position: absolute;
+  left: 26px;
+  display: flex;
+  gap: 16px;
+}
+
+.dialog__danger {
+  background: #ffb098;
+}
+
+.dialog__footnote {
+  position: absolute;
+  left: 0;
+  right: 0;
+  font-size: 11px;
+  font-weight: 800;
+  color: #829ba9;
+}
+
+.dialog__detail-small {
+  font-size: 13px;
+}

@@ -1,0 +1,292 @@
+/* "04 · Xếp hạm đội" */
+.setup__head,
+.battle__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+/* Thanh các bước: 522 × 52, x 870 · y 45 */
+.match-steps {
+  width: 522px;
+  height: 52px;
+  margin: 45px 0 0;
+  padding: 0 0 0 18px;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 157px 186px auto; /* chữ tại x 18 · 175 · 361 */
+  align-items: center;
+  background: var(--color-surface);
+  border: 2px solid var(--color-line);
+  border-radius: 26px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #94adbb;
+  white-space: pre;
+}
+
+.match-steps .is-current {
+  font-weight: 800;
+  color: var(--color-teal-ink);
+}
+
+.setup__body {
+  display: grid;
+  grid-template-columns: 824px 496px;
+  column-gap: 24px;
+  align-items: start;
+  margin-top: 24.54px; /* y 142 */
+}
+
+/* ---- Thẻ lưới ---- */
+.setup-board {
+  height: 664px;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 22px 0;
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-panel);
+}
+
+.setup-board__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.setup-board__title {
+  font-size: 24px;
+}
+
+.setup-board__count {
+  width: 161px;
+  height: 30px;
+  margin-top: 3px;
+  padding-left: 14px;
+  background: var(--color-mint-chip);
+  border-radius: 15px;
+  font-size: 12px;
+  color: var(--color-teal-ink);
+}
+
+.setup-board__desc {
+  margin-top: 4.55px; /* y 61 */
+  font-size: 13px;
+}
+
+/* Lưới 400 × 400 tại x 232 · y 123 trong thẻ */
+.setup-board__grid {
+  margin: 44.27px 0 0 210px;
+}
+
+.setup-board__tip {
+  margin: 24px 0 0 250px; /* x 252 · y 547 như Figma */
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.setup-board__tip.is-warning {
+  color: var(--color-error-ink);
+  font-weight: 800;
+}
+
+.setup-board__actions {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 26.63px; /* y 590 */
+}
+
+/* ---- Danh sách hạm đội ---- */
+.setup__side {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.fleet-list {
+  height: 464px;
+  padding: 18px 0 0;
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-panel);
+}
+
+.fleet-list__title,
+.fleet-list__sub {
+  padding-left: 22px;
+}
+
+.fleet-list__title {
+  font-size: 26px;
+}
+
+.fleet-list__sub {
+  margin-top: 2.35px; /* y 62 */
+  font-size: 13px;
+}
+
+.fleet-list__items {
+  list-style: none;
+  margin: 23.27px 0 0; /* y 103 */
+  padding: 0 0 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fleet-row {
+  width: 456px;
+  height: 57px;
+  display: grid;
+  grid-template-columns: 118px 289px auto; /* mô hình x 12 · tên x 130 · dấu ✓ x 419 */
+  align-items: center;
+  padding-left: 10px;
+  background: var(--color-surface-row);
+  border: 2px solid transparent;
+  border-radius: var(--radius-input);
+  text-align: left;
+}
+
+.fleet-row:hover {
+  border-color: var(--color-line);
+}
+
+.fleet-row.is-selected {
+  background: #f0ebff;
+  border-color: #b7a5ee;
+}
+
+.fleet-row__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.fleet-row__name {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.fleet-row__status {
+  margin-top: 2.54px;
+  font-size: 11px;
+  color: var(--color-ink-muted);
+}
+
+.fleet-row__check {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--color-teal-ink);
+}
+
+/* ---- Xác nhận sẵn sàng ---- */
+.ready-card {
+  height: 176px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px 22px 0;
+  background: var(--color-cream);
+  border: 2px solid #d8bc62;
+  border-radius: var(--radius-card);
+}
+
+.ready-card__title {
+  font-size: 23px;
+}
+
+.ready-card__text {
+  margin-top: 7.15px; /* y 60 */
+  font-size: 14px;
+  color: #807141;
+}
+
+.ready-card .btn {
+  margin-top: 20.9px; /* y 100 */
+}
+
+/* ---- Khung 23: tàu chồng lên nhau ---- */
+.board__clash {
+  position: absolute;
+  background: #ffd8cc;
+  border: 1px solid #e79076;
+}
+
+.fleet-row.is-conflict {
+  background: var(--color-error-bg);
+  border-color: #e3a48f;
+}
+
+.fleet-row.is-conflict .fleet-row__check {
+  color: var(--color-error-ink);
+}
+
+.ready-card__blocked {
+  width: 448px;
+  height: 48px;
+  margin-top: 20.9px; /* y 100 */
+  background: #eaf1f5;
+  border: 2px solid #c5d8e2;
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #8aa0ad;
+}
+
+/* ---- Phiên bản 2 (khung 36, 37, 38, 60) ---- */
+.board__pending {
+  position: absolute;
+  background: #b7ebed;
+  border: 3px solid #159c9c;
+  border-radius: 4px;
+}
+
+.board__pending.is-invalid {
+  background: #ffd8cc;
+  border-color: var(--color-error-line);
+}
+
+.fleet-row__todo {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-left: 3px;
+  border: 1.5px solid var(--color-teal-ink);
+  border-radius: 50%;
+}
+
+.ready-card__wait {
+  width: 448px;
+  height: 48px;
+  margin-top: 20.9px; /* y 100 */
+  background: #e5eff4;
+  border: 2px solid var(--color-ink);
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: default;
+}
+
+.ready-card__orient {
+  display: flex;
+  gap: 18px;
+}
+
+.ready-card__orient button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 23px;
+}
+
+.ready-card__dot {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 50%;
+}
+
+.ready-card__dot.is-on {
+  background: var(--color-ink);
+}

@@ -1,0 +1,212 @@
+/* "16 · Xem lại trận đấu" */
+.replay-back {
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: pre;
+}
+
+.replay-back:hover {
+  background: var(--color-surface-soft);
+}
+
+.replay-panel__title {
+  font-size: 25px;
+}
+
+.replay-panel__sub {
+  font-size: 13px;
+  color: var(--color-ink-muted);
+}
+
+.replay-chip {
+  padding: 7px 0 0 13px;
+  border-radius: 15px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.replay-chip.is-mine {
+  background: var(--color-mint);
+  color: var(--color-teal-ink);
+}
+
+.replay-chip.is-enemy {
+  background: var(--color-cream);
+  color: #93731c;
+}
+
+.replay-legend {
+  font-size: 11px;
+  color: var(--color-ink-muted);
+}
+
+.replay-legend__ship {
+  background: var(--color-yellow);
+  border: 2px solid var(--color-ink);
+  border-radius: 3px;
+}
+
+.replay-legend__ship.is-mine {
+  background: #65cfc8;
+}
+
+.replay-result {
+  position: absolute;
+  background: var(--color-sky);
+  border: 2px solid #aecfe3;
+  border-radius: 20px;
+}
+
+.replay-result__label {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--color-ink-eyebrow);
+}
+
+.replay-result__date {
+  font-size: 12px;
+  color: var(--color-teal-ink);
+}
+
+.replay-log__cell {
+  padding: 8px 0 0 8px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #55788d;
+}
+
+.replay-log__cell.is-enemy {
+  background: #ffe8de;
+}
+
+.replay-log__cell.is-me {
+  background: var(--color-mint-chip);
+}
+
+.replay-log__cell.is-miss {
+  background: #ebf4f9;
+}
+
+.replay-log__text {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.replay-log__turn {
+  font-size: 10px;
+  color: var(--color-ink-muted);
+}
+
+.replay-detail__key {
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.replay-detail__who {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.replay-detail__result {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.replay-detail__result.is-hit {
+  color: #b8644d;
+}
+
+.replay-detail__result.is-miss {
+  color: var(--color-ink-muted);
+}
+
+/* ---- Thanh điều khiển ---- */
+.replay-bar {
+  position: absolute;
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: 18px;
+}
+
+.replay-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #f1f8fc;
+  border: 2px solid var(--color-line);
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.replay-btn:hover:not(:disabled) {
+  border-color: var(--color-ink);
+}
+
+.replay-btn:disabled {
+  cursor: default;
+}
+
+.replay-btn.is-primary {
+  padding-right: 3px;
+  background: var(--color-yellow);
+  border-color: var(--color-ink);
+}
+
+.replay-bar__turn {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--color-teal-ink);
+}
+
+.replay-track {
+  cursor: pointer;
+  touch-action: none;
+}
+
+.replay-track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10px;
+  height: 8px;
+  background: #d9eaf2;
+  border-radius: 4px;
+}
+
+.replay-track__fill {
+  position: absolute;
+  left: 0;
+  top: 10px;
+  height: 8px;
+  background: #35bdb3;
+  border-radius: 4px;
+}
+
+.replay-track__knob {
+  position: absolute;
+  top: 5px;
+  width: 18px;
+  height: 18px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: 9px;
+}
+
+.replay-bar__time {
+  font-size: 13px;
+  color: var(--color-ink-body);
+}
+
+.replay-bar__speed {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-ink-body);
+  white-space: pre;
+}

@@ -1,0 +1,78 @@
+/* Trình phát lại phiên bản 2 (khung 57–59, 65) */
+.r2p-pill {
+  display: block;
+  padding-top: 6px;
+  border: 2px solid var(--color-ink);
+  border-radius: 19px;
+}
+
+.r2p-row {
+  position: absolute;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  border-radius: 9px;
+  white-space: pre;
+}
+
+.r2p-row > span {
+  position: absolute;
+}
+
+.r2p-row.is-current {
+  background: #ffedb1;
+}
+
+.r2p-btn {
+  background: #f0faff;
+  border: 2px solid var(--color-ink);
+  border-radius: 12px;
+}
+
+.r2p-btn.is-primary {
+  background: #ffdc58;
+}
+
+.r2p-btn:disabled {
+  background: #e5eef2;
+  color: #8aa0ad;
+  cursor: default;
+}
+
+.r2p-btn:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+.r2p-track {
+  cursor: pointer;
+  touch-action: none;
+}
+
+.r2p-track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10px;
+  height: 8px;
+  background: #d4e8f1;
+  border-radius: 4px;
+}
+
+.r2p-track__fill {
+  position: absolute;
+  left: 0;
+  top: 10px;
+  height: 8px;
+  background: var(--color-teal-ink);
+  border-radius: 4px;
+}
+
+.r2p-track__knob {
+  position: absolute;
+  top: 6px;
+}
+
+.r2p-speed {
+  color: var(--color-ink);
+}

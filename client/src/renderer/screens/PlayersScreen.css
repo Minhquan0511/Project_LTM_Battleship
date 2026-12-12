@@ -1,0 +1,174 @@
+/* "10 · Người chơi trực tuyến" */
+.players-tabs {
+  position: absolute;
+  background: var(--color-surface);
+  border: 2px solid var(--color-line);
+  border-radius: 18px;
+}
+
+.players-tabs__active {
+  padding: 12px 0 0 15px;
+  background: var(--color-mint);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-teal-ink);
+}
+
+.players-tabs__tab {
+  font-size: 14px;
+  color: var(--color-ink-muted);
+}
+
+.players-tabs__tab:hover {
+  color: var(--color-ink);
+}
+
+.players-tabs__search {
+  padding: 0 12px;
+  background: var(--color-surface-soft);
+  border: 2px solid #d5e8f0;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  outline: none;
+}
+
+.players-tabs__search::placeholder {
+  color: #7b96a7;
+}
+
+.players-tabs__search:focus {
+  border-color: var(--color-teal);
+}
+
+.players-list {
+  border-radius: var(--radius-card);
+}
+
+.players-list__head {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--color-ink-muted);
+}
+
+.players-list__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Mỗi hàng cao 73px; nền xen kẽ #f6fbfd cao 70px */
+.players-row {
+  position: relative;
+  width: 936px;
+  height: 73px;
+}
+
+.players-row.is-striped::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 3px;
+  background: #f6fbfd;
+  border-radius: 12px;
+}
+
+.players-row__badge {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  width: 46px;
+  height: 46px;
+  padding: 9px;
+  border: 2px solid var(--color-ink);
+  border-radius: 14px;
+}
+
+.players-row__name {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.players-row__sub {
+  font-size: 11px;
+  color: #7d97a6;
+}
+
+.players-row__elo {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.players-row__status {
+  padding: 8px 0 0 13px;
+  background: #e9f1f6;
+  border-radius: 15px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--color-ink-muted);
+}
+
+.players-row__status.is-ready {
+  background: var(--color-mint-chip);
+  color: var(--color-teal-ink);
+}
+
+.players-row__busy {
+  background: #edf3f6;
+  border: 2px solid var(--color-line);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #829ca9;
+}
+
+.players-row__busy:disabled {
+  cursor: not-allowed;
+}
+
+.players-list__empty {
+  padding: 24px 12px;
+  color: var(--color-ink-muted);
+}
+
+.players-live {
+  font-size: 13px;
+  color: var(--color-teal-ink);
+  white-space: pre;
+}
+
+.players-me {
+  position: absolute;
+  background: var(--color-mint);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-card);
+}
+
+.players-me__who {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--color-teal-ink);
+}
+
+.players-me__online {
+  font-size: 13px;
+  color: var(--color-teal-ink);
+  white-space: pre;
+}
+
+.players-random {
+  position: absolute;
+  background: var(--color-cream);
+  border: 2px solid #d8bc62;
+  border-radius: var(--radius-card);
+}
+
+.players-random__text {
+  font-size: 14px;
+  color: #8d793a;
+}
+
+.players-help {
+  font-size: 14px;
+  color: var(--color-ink-muted);
+}

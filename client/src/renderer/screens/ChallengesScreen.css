@@ -1,0 +1,88 @@
+/* "11 · Trung tâm thách đấu" */
+.challenges-tab {
+  position: absolute;
+  background: var(--color-surface);
+  border: 2px solid var(--color-line);
+  border-radius: 16px;
+}
+
+.challenges-tab__count {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--color-teal-ink);
+}
+
+.challenges-tab__sort {
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.challenge {
+  border-radius: var(--radius-card);
+}
+
+.challenge__badge {
+  position: absolute;
+  left: 22px;
+  top: 24px;
+  width: 46px;
+  height: 46px;
+  padding: 9px;
+  border: 2px solid var(--color-ink);
+  border-radius: 14px;
+}
+
+.challenge__name {
+  font-size: 23px;
+}
+
+.challenge__meta {
+  font-size: 13px;
+  color: var(--color-ink-muted);
+}
+
+.challenges-empty {
+  font-size: 15px;
+  color: var(--color-ink-muted);
+}
+
+.challenges-note {
+  position: absolute;
+  background: var(--color-sky);
+  border: 2px solid #b5d6e9;
+  border-radius: 18px;
+}
+
+.challenges-note__text {
+  font-size: 13px;
+  color: var(--color-ink-body);
+}
+
+.challenges-sent {
+  background: var(--color-cream);
+  border-radius: var(--radius-card);
+}
+
+.challenges-sent__badge {
+  top: 85px;
+  background: var(--color-surface);
+}
+
+.challenges-sent__text {
+  font-size: 15px;
+  color: #8d793a;
+}
+
+/* Mỗi mục cách nhau một dòng trống như Figma */
+.challenges-rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--color-ink-muted);
+  white-space: pre;
+}
+
+.challenges-rules li + li {
+  margin-top: 1.364em;
+}

@@ -1,0 +1,149 @@
+/* Trận đấu phiên bản 2 – phần khác so với màn Trận đấu V1 */
+.board__mark--fresh {
+  background: #ffe3d6;
+  border: 1px solid #ef835d;
+}
+
+.board__mark--fresh img {
+  width: 24px;
+  height: 24px;
+}
+
+.fire-bar__message.is-error {
+  color: var(--color-error-ink);
+}
+
+.fire-bar__btn.is-wait:disabled {
+  opacity: 0.7;
+  background: #e5eff4;
+  cursor: default;
+}
+
+.fire-bar__btn.is-timeout:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Thẻ cuối cột phải: 304 × 266 */
+.b2-card {
+  position: relative;
+  height: 266px;
+  flex-shrink: 0;
+  background: #ddf6f2;
+  border: 2px solid var(--color-ink);
+  border-radius: 20px;
+  font-weight: 700;
+}
+
+.b2-card--players {
+  border-radius: 18px;
+  font-weight: 800;
+}
+
+.b2-card--restored {
+  border-radius: 24px;
+}
+
+.b2-card--server.is-timeout {
+  background: #fff3cf;
+}
+
+.b2-card__lines {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.b2-card__avatar {
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  background: #c9ebff;
+  border-radius: 12px;
+}
+
+.b2-card__btn,
+.b2-card__pill {
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  font-size: 16px;
+  text-align: left;
+  padding-left: 76px;
+  white-space: pre;
+}
+
+.b2-card--players .b2-card__btn {
+  font-weight: 800;
+}
+
+.b2-card__pill {
+  display: flex;
+  align-items: center;
+  white-space: pre;
+}
+
+.b2-card__btn:hover {
+  background: #fff6f2;
+}
+
+.b2-card__continue {
+  background: #ffd85a;
+  border: 2px solid var(--color-ink);
+  border-radius: 24px;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+/* ---- Lớp chặn khi mất kết nối (khung 31, 33) ---- */
+.b2-block {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  height: 840px;
+  z-index: 20;
+  background: rgb(23 59 84 / 0.28);
+}
+
+.b2-conn {
+  position: absolute;
+  left: 360px;
+  top: 118px;
+  width: 720px;
+  height: 584px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: 24px;
+  font-weight: 800;
+}
+
+.b2-conn.is-expired {
+  background: #fff3cf;
+}
+
+.b2-conn p {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.b2-conn__box {
+  background: #e4f3fc;
+  border: 2px solid var(--color-ink);
+  border-radius: 24px;
+}
+
+.b2-conn__btn {
+  background: #ffd85a;
+  border: 2px solid var(--color-ink);
+  border-radius: 24px;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+/* Khung 55, 61: tiêu đề bàn cờ viết hoa nhỏ hơn */
+.sea-card__title.is-caps {
+  position: relative;
+  top: -1px;
+  left: 4px;
+  font-size: 22px;
+  line-height: 40.05px; /* giữ chiều cao dòng của tiêu đề 25px */
+}

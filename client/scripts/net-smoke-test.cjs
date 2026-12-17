@@ -51,6 +51,24 @@ function rawFrame(text) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Ket noi rieng: kiem tra dong thoi, FIN va header khong hop le.
+function exchange(frame, finish = false) {
+  return new Promise((resolve, reject) => {
+    const s = net.createConnection({ host: HOST, port: PORT });
+    const d = new FrameDecoder();
+    s.setTimeout(5000, () => s.destroy(new Error('timeout')));
+    s.on('error', reject);
+    s.on('connect', () => finish ? s.end(frame) : s.write(frame));
+    s.on('data', chunk => {
+      try {
+        const messages = d.push(chunk);
+        if (messages.length) { resolve(messages[0]); s.destroy(); }
+      } catch (err) { s.destroy(err); }
+    });
+    s.on('close', () => reject(new Error('closed before response')));
+  });
+}
 let passed = 0;
 let failed = 0;
 
@@ -107,6 +125,31 @@ async function run() {
   socket.write(encodeFrame({ type: 'LOBBY_LIST', req_id: 7 }));
   m = await nextMessage();
   check('chua dang nhap -> NOT_LOGGED_IN', m.error?.code === 'NOT_LOGGED_IN', m);
+
+  for (const text of ['{"type":"PING"} garbage', '{"type":"PING"}\0', '[]']) {
+    socket.write(rawFrame(text));
+    m = await nextMessage();
+    check('tu choi JSON khong hop le: ' + JSON.stringify(text), m.error?.code === 'BAD_JSON', m);
+  }
+
+  const big = 'x'.repeat(60000);
+  socket.write(rawFrame(JSON.stringify({ type: 'ECHO', data: { text: big } })));
+  m = await nextMessage();
+  check('payload 60 KB', m.data?.text === big, m.type);
+
+  for (const length of [0, 65537]) {
+    const header = Buffer.alloc(4);
+    header.writeUInt32BE(length);
+    m = await exchange(header);
+    check('tu choi do dai ' + length, m.error?.code === 'MESSAGE_TOO_LARGE', m);
+  }
+
+  m = await exchange(encodeFrame({ type: 'PING', req_id: 80 }), true);
+  check('gui FIN van nhan duoc phan hoi', m.type === 'PONG' && m.req_id === 80, m);
+
+  const replies = await Promise.all(Array.from({ length: 100 }, (_, i) =>
+    exchange(encodeFrame({ type: 'ECHO', req_id: i, data: { i } }))));
+  check('100 client TCP dong thoi', replies.every((r, i) => r.req_id === i && r.data?.i === i), replies.length);
 
   console.log(`\n${passed}/${passed + failed} PASS`);
   socket.end();

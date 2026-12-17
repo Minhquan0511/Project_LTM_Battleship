@@ -27,7 +27,7 @@ client/                     app Electron + React (xem client/README.md)
   src/renderer/screens/     60 màn hình theo khung Figma
   scripts/mock-server.cjs   server giả lập đúng giao thức, có bot "kraken"
   scripts/mock-flow-test.cjs  36 bài kiểm thử cả luồng chơi qua TCP
-  scripts/net-smoke-test.cjs  7 bài kiểm thử tầng truyền dòng
+  scripts/net-smoke-test.cjs  15 bài kiểm thử tầng truyền dòng
 docs/protocol.md            đặc tả giao thức (bản tin, trường, mã lỗi, máy trạng thái, luật)
 ```
 
@@ -47,16 +47,22 @@ Các chỗ còn phải làm đều có ghi chú `TODO(Quân)` hoặc `TODO(Trâm
 | | 17 | toàn bộ `client/` |
 | Dùng chung | | `include/*.h`, `Makefile`, `server.conf`, `src/util/config.c`, `src/db/db.c`, `sql/schema.sql`, bảng `g_routes` trong `dispatcher.c` |
 
-Các file của Quân hiện chỉ có khung (khai báo hàm + `TODO(Quân)`), server build được nhưng chưa nhận kết nối.
-
 ## Chạy server C (Linux / WSL)
 
 ```bash
 sudo apt install build-essential libsqlite3-dev libssl-dev
 cd server
 make            # bin/server, bin/test_client
-make run        # chạy với server.conf (cổng 5500) - cần Quân cài xong main.c, conn.c, framing.c
+make run        # chạy với server.conf (cổng 5500)
 make test       # unit test game/ (sẽ FAIL cho tới khi cài xong board.c, rules.c)
+```
+
+Test bằng tay:
+
+```bash
+./bin/test_client 127.0.0.1 5500
+{"type":"PING","req_id":1}
+{"type":"ECHO","req_id":2,"data":{"hello":"world"}}
 ```
 
 ## Chạy client
@@ -84,7 +90,7 @@ Chi tiết, chế độ xem thiết kế (`#gallery`) và cách làm giao diện
 
 ```bash
 cd server && make run                 # cửa sổ 1
-cd client && npm run test:net         # tầng truyền dòng: mục tiêu 7/7 khi Quân cài xong mục 1, 2
+cd client && npm run test:net         # tầng truyền dòng: đạt 15/15 ngay bây giờ
 cd client && npm run test:mock        # cả luồng chơi: mục tiêu 36/36 khi các handler cài xong
 ```
 
@@ -92,9 +98,10 @@ cd client && npm run test:mock        # cả luồng chơi: mục tiêu 36/36 kh
 
 | Phần | Trạng thái |
 |---|---|
-| Server: phần của Quân (vòng `select()`, tách bản tin, dispatcher, phiên, tài khoản, sảnh, log, ELO, AI) | TODO(Quân), mới có khung |
-| Server: đọc `server.conf`, mở SQLite + tạo bảng | Xong (dùng chung) |
-| Server: phần của Trâm (logic game, `match.c`, `match_repo.c`, timers, AUTH_RESUME) | TODO(Trâm), mới có khung |
+| Server: vòng `select()`, accept, đọc/ghi không chặn, bộ đệm ghi | Xong |
+| Server: tách bản tin (chia nhỏ, dính liền, giới hạn kích thước, JSON sai) | Xong, `test:net` 15/15 |
+| Server: dispatcher, bảng route, kiểm tra đăng nhập, log, config, tạo bảng SQLite | Xong; đăng kí, đăng nhập, đăng xuất, phiên đã cài (`make test-auth`), các handler khác đang trả `NOT_IMPLEMENTED` |
+| Server: logic game, handler, DB repo, ELO, AI, timers | TODO |
 | Client: Electron TCP, PING, tự kết nối lại, giữ session_id + AUTH_RESUME | Xong |
 | Client: 60 màn hình Figma; các màn chính nối dữ liệu thật | Xong, đã chạy thử với mock server |
 | Mock server + 36 bài kiểm thử luồng chơi | Xong, 36/36 |

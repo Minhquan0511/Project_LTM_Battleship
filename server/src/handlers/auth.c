@@ -16,32 +16,82 @@
  */
 #include "handlers.h"
 #include "reply.h"
+#include "db.h"
+#include "session.h"
+#include "util.h"
+#include "config.h"
+#include <string.h>
+#include <openssl/crypto.h>
+
+static const char *field(cJSON *data, const char *name)
+{
+    const cJSON *v = cJSON_GetObjectItemCaseSensitive(data, name);
+    return cJSON_IsString(v) ? v->valuestring : "";
+}
+
+static void auth_error(client_t *c, const char *type, int id, const char *code)
+{
+    reply_error(c, type, id, code, code);
+}
 
 void handle_auth_register(client_t *c, const char *type, int req_id, cJSON *data)
 {
-    (void)data;
-    /* TODO(Quân):
-     *  1. lấy username, password, confirm_password; kiểm tra rỗng, độ dài, kí tự
-     *  2. user_repo_find_by_username -> USERNAME_EXISTS
-     *  3. crypto_random_hex(salt) + crypto_hash_password -> user_repo_create */
-    reply_not_implemented(c, type, req_id);
+    const char *name = field(data, "username"), *pass = field(data, "password");
+    if (strlen(name) < 3 || strlen(name) > 31 ||
+        strspn(name, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") != strlen(name) ||
+        strlen(pass) < 6 || strlen(pass) > 128 || strcmp(pass, field(data, "confirm_password"))) {
+        auth_error(c, type, req_id, "INVALID_ACCOUNT_DATA"); return;
+    }
+    user_record_t user;
+    int found = user_repo_find_by_username(name, &user);
+    if (found != 1) {
+        auth_error(c, type, req_id, found == 0 ? "USERNAME_EXISTS" : "INTERNAL_ERROR"); return;
+    }
+    char salt[33], hash[65];
+    if (crypto_random_hex(salt, 16) || crypto_hash_password(pass, salt, hash, sizeof(hash))) {
+        auth_error(c, type, req_id, "INTERNAL_ERROR"); return;
+    }
+    int id = user_repo_create(name, hash, salt, g_config.elo_initial);
+    if (id < 0) { auth_error(c, type, req_id, "INTERNAL_ERROR"); return; }
+    cJSON *out = cJSON_CreateObject();
+    cJSON_AddNumberToObject(out, "user_id", id);
+    reply_ok(c, type, req_id, out);
 }
 
 void handle_auth_login(client_t *c, const char *type, int req_id, cJSON *data)
 {
-    (void)data;
-    /* TODO(Quân):
-     *  1. tìm user, băm mật khẩu với salt đã lưu, so sánh
-     *  2. đã có phiên đang online -> ALREADY_LOGGED_IN
-     *  3. session_create, c->user_id = user.user_id, trả session_id */
-    reply_not_implemented(c, type, req_id);
+    if (c->user_id != NO_USER) { auth_error(c, type, req_id, "ALREADY_LOGGED_IN"); return; }
+    const char *name = field(data, "username"), *pass = field(data, "password");
+    user_record_t user;
+    char hash[65];
+    if (!*name || strlen(name) > 31 || !*pass || strlen(pass) > 128) {
+        auth_error(c, type, req_id, "INVALID_CREDENTIALS"); return;
+    }
+    int found = user_repo_find_by_username(name, &user);
+    if (found < 0) { auth_error(c, type, req_id, "INTERNAL_ERROR"); return; }
+    if (found || crypto_hash_password(pass, user.salt, hash, sizeof(hash)) ||
+        strlen(user.password_hash) != 64 || CRYPTO_memcmp(hash, user.password_hash, 64)) {
+        auth_error(c, type, req_id, "INVALID_CREDENTIALS"); return;
+    }
+    if (session_find_by_user(user.user_id)) {
+        auth_error(c, type, req_id, "ALREADY_LOGGED_IN"); return;
+    }
+    session_t *s = session_create(user.user_id, user.username, user.elo, c);
+    if (!s) { auth_error(c, type, req_id, "INTERNAL_ERROR"); return; }
+    cJSON *out = cJSON_CreateObject();
+    cJSON_AddStringToObject(out, "session_id", s->session_id);
+    cJSON_AddNumberToObject(out, "user_id", s->user_id);
+    cJSON_AddStringToObject(out, "username", s->username);
+    cJSON_AddNumberToObject(out, "elo", s->elo);
+    reply_ok(c, type, req_id, out);
 }
 
 void handle_auth_logout(client_t *c, const char *type, int req_id, cJSON *data)
 {
     (void)data;
-    /* TODO(Quân): huỷ phiên, xoá khỏi hàng đợi, huỷ lời mời, OFFLINE */
-    reply_not_implemented(c, type, req_id);
+    session_destroy(session_find_by_client(c));
+    c->user_id = NO_USER;
+    reply_ok(c, type, req_id, NULL);
 }
 
 void handle_auth_resume(client_t *c, const char *type, int req_id, cJSON *data)

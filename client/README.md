@@ -41,7 +41,7 @@ Server C không có cổng WebSocket: chỉ app Electron nối được với se
 ### Kiểm thử giao thức
 
 ```bash
-npm run test:net   # 7 bài: tách bản tin, JSON sai, type lạ...
+npm run test:net   # 15 bài: tách bản tin, JSON sai, type lạ... (chạy được với server C ngay bây giờ)
 npm run test:mock  # 36 bài: đăng kí -> thách đấu -> xếp tàu -> bắn -> lịch sử -> tái đấu -> mất kết nối -> AI
 ```
 
@@ -82,7 +82,7 @@ electron/
 scripts/
   mock-server.cjs     server giả lập đúng docs/protocol.md (+ bot kraken)
   mock-flow-test.cjs  36 bài kiểm thử luồng chơi
-  net-smoke-test.cjs  7 bài kiểm thử tầng truyền dòng
+  net-smoke-test.cjs  15 bài kiểm thử tầng truyền dòng
 src/renderer/
   net/bridge.ts       chọn cầu nối: Electron hoặc WebSocket (dev)
   net/protocol.ts     tên bản tin, kiểu dữ liệu, request() chờ phản hồi theo req_id, errorText()

@@ -1,16 +1,18 @@
 /*
  * session.c - Quản lí phiên đăng nhập.
  *
- * Người làm: Nguyễn Minh Quân (mục 4), phần mất kết nối giữa trận: Đào Bảo Trâm (mục 19)
- *
  * TODO(Quân): lưu danh sách phiên (mảng cố định hoặc danh sách liên kết),
  *             sinh session_id bằng crypto_random_hex(), mỗi user chỉ 1 phiên.
  * TODO(Trâm - mục 19): phần mất kết nối giữa trận trong session_on_disconnect.
  */
 #include <stddef.h>
+#include <string.h>
+#include <stdio.h>
+#include "util.h"
 
 #include "session.h"
 #include "log.h"
+static session_t sessions[128]; /* user_id == 0: o trong */
 
 const char *session_state_name(player_state_t s)
 {
@@ -28,31 +30,49 @@ const char *session_state_name(player_state_t s)
 
 session_t *session_create(int user_id, const char *username, int elo, client_t *c)
 {
-    (void)user_id; (void)username; (void)elo; (void)c;
-    return NULL; /* TODO(Quân) */
+    if (session_find_by_user(user_id) || session_find_by_client(c)) return NULL;
+    for (int i = 0; i < 128; i++) {
+        session_t *s = &sessions[i];
+        if (s->user_id) continue;
+        if (crypto_random_hex(s->session_id, 16) != 0) return NULL;
+        s->user_id = user_id;
+        snprintf(s->username, sizeof(s->username), "%s", username);
+        s->elo = elo;
+        s->state = PLAYER_ONLINE;
+        s->client = c;
+        s->match_id = -1;
+        c->user_id = user_id;
+        return s;
+    }
+    return NULL;
 }
 
 session_t *session_find_by_user(int user_id)
 {
-    (void)user_id;
-    return NULL; /* TODO(Quân) */
+    for (int i = 0; i < 128; i++)
+        if (sessions[i].user_id && sessions[i].user_id == user_id) return &sessions[i];
+    return NULL;
 }
 
 session_t *session_find_by_id(const char *session_id)
 {
-    (void)session_id;
-    return NULL; /* TODO(Quân) */
+    for (int i = 0; i < 128; i++)
+        if (sessions[i].user_id && strcmp(sessions[i].session_id, session_id) == 0) return &sessions[i];
+    return NULL;
 }
 
 session_t *session_find_by_client(const client_t *c)
 {
-    (void)c;
-    return NULL; /* TODO(Quân) */
+    for (int i = 0; i < 128; i++)
+        if (sessions[i].user_id && sessions[i].client == c) return &sessions[i];
+    return NULL;
 }
 
 void session_destroy(session_t *s)
 {
-    (void)s; /* TODO(Quân) */
+    if (!s) return;
+    if (s->client) s->client->user_id = NO_USER;
+    memset(s, 0, sizeof(*s));
 }
 
 void session_on_disconnect(client_t *c)
@@ -76,4 +96,5 @@ void session_on_disconnect(client_t *c)
 
     /* TODO(Quân): ở sảnh -> xoá khỏi hàng đợi, huỷ lời mời, OFFLINE,
      *             phát LOBBY_UPDATE, rồi session_destroy(s) */
+    session_destroy(s);
 }

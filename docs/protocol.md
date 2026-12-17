@@ -5,8 +5,7 @@
 >
 > `client/scripts/mock-server.cjs` là bản cài đặt mẫu chạy đúng tài liệu này (viết bằng Node).
 > Khi viết handler C, đọc hàm tương ứng trong file đó để xem luồng xử lí.
-> Kiểm tra server C bằng `npm run test:net` (7 bài, tầng truyền dòng) và `npm run test:mock` (36 bài, cả luồng chơi).
-> Hai bài này đạt hết trên mock server; server C sẽ đạt khi các phần TODO được cài xong.
+> Kiểm tra server C bằng `npm run test:net` (15 bài, tầng truyền dòng) và `npm run test:mock` (36 bài, cả luồng chơi).
 
 ## 1. Tầng truyền dòng
 

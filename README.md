@@ -1,6 +1,6 @@
 # Battleship Online
 
-Game bắn tàu (Battleship) hai người chơi qua mạng: bài tập lớn môn Lập trình mạng (IT4062), nhóm 9.
+Bài tập lớn môn Thực hành Lập trình mạng (IT4062), nhóm 9.
 
 | Thành viên | MSSV |
 |---|---|

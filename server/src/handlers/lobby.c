@@ -54,6 +54,11 @@ void handle_ai_match_create(client_t *c, const char *type, int req_id, cJSON *da
     reply_not_implemented(c, type, req_id); /* TODO(Quân) */
 }
 
+void lobby_broadcast_update(void)
+{
+    /* TODO(Quân): gửi LOBBY_UPDATE {players: [...]} cho mọi client đã đăng nhập */
+}
+
 void handle_leaderboard_get(client_t *c, const char *type, int req_id, cJSON *data)
 {
     (void)data;

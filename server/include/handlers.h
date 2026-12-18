@@ -23,6 +23,10 @@ void handle_challenge_decline(client_t *c, const char *type, int req_id, cJSON *
 void handle_ai_match_create(client_t *c, const char *type, int req_id, cJSON *data);
 void handle_leaderboard_get(client_t *c, const char *type, int req_id, cJSON *data);
 
+/* Gửi LOBBY_UPDATE cho mọi người đang ở sảnh. match.c gọi mỗi khi trạng thái
+ * người chơi đổi (vào trận, kết thúc trận). */
+void lobby_broadcast_update(void);
+
 /* ---------- handlers/match.c (Trâm) ---------- */
 void handle_match_place_ships(client_t *c, const char *type, int req_id, cJSON *data);
 void handle_game_fire(client_t *c, const char *type, int req_id, cJSON *data);

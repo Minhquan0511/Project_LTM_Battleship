@@ -46,8 +46,8 @@ session_t *session_find_by_client(const client_t *c);
 void session_destroy(session_t *s);
 
 /* Gọi khi socket bị đóng (client thoát hoặc mất mạng).
- * TODO(Trâm - mục 19): nếu đang IN_GAME thì chuyển DISCONNECTED_IN_GAME,
- * giữ trận, báo OPPONENT_DISCONNECTED cho đối thủ.
+ * Trâm (mục 19, đã xong): đang trong trận thì gọi match_on_disconnect() -
+ * giữ trận, chuyển DISCONNECTED_IN_GAME, báo OPPONENT_DISCONNECTED cho đối thủ.
  * TODO(Quân): nếu ở sảnh thì xoá khỏi hàng đợi, huỷ lời mời, cập nhật OFFLINE. */
 void session_on_disconnect(client_t *c);
 

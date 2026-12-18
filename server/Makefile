@@ -3,13 +3,14 @@
 #   make              build bin/server và bin/test_client
 #   make run          build rồi chạy server với server.conf
 #   make test         build và chạy unit test game/ (bin/test_board)
+#   make test_match   build và chạy kiểm thử phần trận đấu của Trâm (bin/test_match)
 #   make clean        xoá build/ và bin/
 #
 # Cần: gcc, libsqlite3-dev, libssl-dev
 #   sudo apt install build-essential libsqlite3-dev libssl-dev
 
 CC      := gcc
-CFLAGS  := -Wall -Wextra -std=c11 -D_DEFAULT_SOURCE -D_POSIX_C_SOURCE=200809L -g -Iinclude -Ilib
+CFLAGS  := -Wall -Wextra -std=c11 -D_DEFAULT_SOURCE -D_POSIX_C_SOURCE=200809L -g -Iinclude -Ilib -Itests
 LDLIBS  := -lsqlite3 -lcrypto -lm
 
 BUILD   := build
@@ -23,7 +24,16 @@ SERVER_OBJ := $(patsubst %.c,$(BUILD)/%.o,$(SERVER_SRC))
 GAME_SRC   := src/game/board.c src/game/rules.c
 GAME_OBJ   := $(patsubst %.c,$(BUILD)/%.o,$(GAME_SRC))
 
-.PHONY: all run test clean
+# Kiểm thử phần trận đấu của Trâm: dùng tests/fakes.c thay cho session, reply,
+# log, elo (để test không cần mạng) nên KHÔNG link session.c, reply.c, log.c, elo.c
+MATCH_TEST_SRC := tests/test_match.c tests/fakes.c \
+                  src/handlers/match.c src/handlers/auth.c src/handlers/lobby.c \
+                  src/game/board.c src/game/rules.c src/game/ai.c \
+                  src/db/db.c src/db/match_repo.c src/db/user_repo.c src/core/timers.c \
+                  src/net/conn.c src/util/config.c src/util/crypto.c lib/cJSON.c
+MATCH_TEST_OBJ := $(patsubst %.c,$(BUILD)/%.o,$(MATCH_TEST_SRC))
+
+.PHONY: all run test test_match clean
 
 all: $(BIN)/server $(BIN)/test_client
 
@@ -49,11 +59,18 @@ $(BUILD)/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -MMD -MP -c -o $@ $<
 
+$(BIN)/test_match: $(MATCH_TEST_OBJ)
+	@mkdir -p $(BIN)
+	$(CC) $(CFLAGS) -o $@ $^ -lsqlite3 -lcrypto -lm
+
 run: $(BIN)/server
 	./$(BIN)/server server.conf
 
 test: $(BIN)/test_board
 	./$(BIN)/test_board
+
+test_match: $(BIN)/test_match
+	./$(BIN)/test_match
 
 clean:
 	rm -rf $(BUILD) $(BIN)

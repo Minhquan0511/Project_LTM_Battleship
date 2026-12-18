@@ -3,7 +3,7 @@
  *
  * TODO(Quân): lưu danh sách phiên (mảng cố định hoặc danh sách liên kết),
  *             sinh session_id bằng crypto_random_hex(), mỗi user chỉ 1 phiên.
- * TODO(Trâm - mục 19): phần mất kết nối giữa trận trong session_on_disconnect.
+ * Trâm (mục 19, đã xong): phần mất kết nối giữa trận trong session_on_disconnect.
  */
 #include <stddef.h>
 #include <string.h>
@@ -11,6 +11,8 @@
 #include "util.h"
 
 #include "session.h"
+#include "match.h"
+#include "timers.h"
 #include "log.h"
 static session_t sessions[128]; /* user_id == 0: o trong */
 
@@ -84,14 +86,16 @@ void session_on_disconnect(client_t *c)
 
     s->client = NULL;
 
+    /* Trâm - mục 19: mất kết nối giữa trận -> GIỮ phiên và trận.
+     * match_on_disconnect: chuyển DISCONNECTED_IN_GAME, dừng đồng hồ lượt,
+     * báo OPPONENT_DISCONNECTED cho đối thủ, đặt hạn chót kết nối lại.
+     * Quá hạn thì match_tick() (timers.c) xử thua RECONNECT_TIMEOUT. */
     if (s->state == PLAYER_IN_GAME || s->state == PLAYER_PLACING_SHIPS) {
-        /* TODO(Trâm - mục 19):
-         *  - s->state = PLAYER_DISCONNECTED_IN_GAME, ghi s->disconnected_at
-         *  - tạm dừng đồng hồ lượt của trận
-         *  - gửi OPPONENT_DISCONNECTED {reconnect_wait_sec} cho đối thủ
-         *  - timers.c sẽ xử thua RECONNECT_TIMEOUT nếu quá hạn */
-        log_write(LOG_INFO, c->conn_id, s->user_id, NULL, "mat ket noi giua tran");
-        return;
+        match_t *m = match_find(s->match_id);
+        if (m != NULL) {
+            match_on_disconnect(m, s->user_id, timers_now_ms());
+            return;
+        }
     }
 
     /* TODO(Quân): ở sảnh -> xoá khỏi hàng đợi, huỷ lời mời, OFFLINE,

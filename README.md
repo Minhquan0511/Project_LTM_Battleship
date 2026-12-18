@@ -1,63 +1,86 @@
 # Battleship Online
 
-Bài tập lớn môn Lập trình mạng, nhóm 9: Nguyễn Minh Quân (20235814), Đào Bảo Trâm (20235848).
+Game bắn tàu (Battleship) hai người chơi qua mạng: bài tập lớn môn Lập trình mạng (IT4062), nhóm 9.
 
-- **Server:** C, POSIX socket, một luồng, I/O multiplexing bằng `select()`, dữ liệu trong SQLite.
-- **Client:** app desktop React + TypeScript chạy trong Electron, giao diện dựng từ Figma "V1.0". Process main của Electron giữ kết nối TCP.
-- **Giao thức:** 4 byte độ dài + JSON, xem [`docs/protocol.md`](docs/protocol.md).
+| Thành viên | MSSV |
+|---|---|
+| Nguyễn Minh Quân | 20235814 |
+| Đào Bảo Trâm | 20235848 |
 
-## Cấu trúc
+## Tổng quan
+
+- **Server:** C, POSIX socket, một luồng, I/O multiplexing bằng `select()`, socket không chặn, dữ liệu lưu trong SQLite.
+- **Client:** app desktop Electron + React + TypeScript, giao diện dựng từ Figma. Process main của Electron giữ kết nối TCP, tự gửi PING và tự kết nối lại khi mất mạng.
+- **Giao thức:** mỗi bản tin gồm 4 byte độ dài (big-endian) + JSON `{type, req_id, data}`. Đặc tả đầy đủ: [`docs/protocol.md`](docs/protocol.md).
+- **Luật chơi:** bàn 10×10, đội tàu 5-4-3-3-2. Mỗi phát bắn hợp lệ đều đổi lượt. Mỗi lượt 30 giây, quá giờ 3 lần liên tiếp thì thua. Rớt mạng giữa trận được chờ 60 giây để kết nối lại. ELO K = 32; đấu với máy không tính ELO.
 
 ```
-server/                     server C
+client (Electron)  ──TCP──►  main.c: vòng select()
+                               ├─ framing.c     tách bản tin theo 4 byte độ dài
+                               ├─ dispatcher.c  đọc "type", gọi handler
+                               │    ├─ auth.c    đăng kí, đăng nhập, khôi phục phiên
+                               │    ├─ lobby.c   sảnh, thách đấu, xếp hạng, đấu với máy
+                               │    └─ match.c   xếp tàu, bắn, kết thúc, đầu hàng, đấu lại, lịch sử
+                               ├─ timers.c      hết giờ lượt, máy bắn, chờ kết nối lại
+                               └─ SQLite        Users, Matches, Moves
+```
+
+## Cấu trúc thư mục
+
+```
+server/
   include/                  file .h
   src/main.c                vòng select()
   src/net/                  conn.c (bảng client, đọc/ghi), framing.c (tách bản tin)
   src/core/                 dispatcher.c, reply.c, session.c, timers.c
-  src/handlers/             auth.c, lobby.c (Quân) · match.c (Trâm)
-  src/game/                 board.c, rules.c (Trâm) · ai.c (Quân): logic thuần
-  src/db/                   db.c, user_repo.c (Quân), match_repo.c (Trâm)
+  src/handlers/             auth.c, lobby.c, match.c
+  src/game/                 board.c, rules.c, ai.c   (logic thuần, không dính socket)
+  src/db/                   db.c, user_repo.c, match_repo.c
   src/util/                 config.c, log.c, elo.c, crypto.c
   sql/schema.sql            bảng Users, Matches, Moves
-  tests/test_board.c        unit test cho game/
-  tests/test_client.c       client dòng lệnh để test server
-client/                     app Electron + React (xem client/README.md)
+  tests/                    test_board.c, test_match.c (+ fakes.c), test_auth.c, test_client.c
+  server.conf               cổng, file DB, thời gian lượt, ELO...
+client/
   electron/                 main.cjs, preload.cjs, net/ (TCP, PING, tự kết nối lại)
   src/renderer/net/         protocol.ts, session.ts (store), bridge.ts, convert.ts
-  src/renderer/screens/     60 màn hình theo khung Figma
+  src/renderer/screens/     các màn hình theo khung Figma
   scripts/mock-server.cjs   server giả lập đúng giao thức, có bot "kraken"
-  scripts/mock-flow-test.cjs  36 bài kiểm thử cả luồng chơi qua TCP
-  scripts/net-smoke-test.cjs  15 bài kiểm thử tầng truyền dòng
-docs/protocol.md            đặc tả giao thức (bản tin, trường, mã lỗi, máy trạng thái, luật)
+  scripts/mock-flow-test.cjs  kiểm thử cả luồng chơi qua TCP
+  scripts/net-smoke-test.cjs  kiểm thử tầng truyền dòng
+docs/
+  protocol.md               đặc tả giao thức: bản tin, trường, mã lỗi, máy trạng thái
+  network.md                tầng mạng: select(), bộ đệm, tách bản tin
+  auth.md                   đăng kí, đăng nhập, phiên
 ```
 
-Các chỗ còn phải làm đều có ghi chú `TODO(Quân)` hoặc `TODO(Trâm)`. Tìm nhanh bằng `grep -rn "TODO(Trâm" server`.
+## Phân công
 
-### Phân công theo file (server C)
+| Người làm | Mục | Nội dung | File |
+|---|---|---|---|
+| Nguyễn Minh Quân | 1, 2 | Truyền dòng, vào/ra socket | `src/main.c`, `src/net/conn.c`, `src/net/framing.c`, `src/core/dispatcher.c`, `src/core/reply.c`, `tests/test_client.c` |
+| | 3, 4 | Tài khoản, đăng nhập, quản lí phiên | `src/handlers/auth.c` (trừ `AUTH_RESUME`), `src/core/session.c`, `src/util/crypto.c`, `src/db/user_repo.c`, `tests/test_auth.c` |
+| | 5, 6, 7 | Danh sách online, thách đấu | `src/handlers/lobby.c` |
+| | 11 | Ghi log | `src/util/log.c` |
+| | 14 | Tính ELO | `src/util/elo.c` |
+| | 18 | Đấu với máy (chọn ô bắn, xếp tàu ngẫu nhiên) | `src/game/ai.c` |
+| Đào Bảo Trâm | 8, 9, 10 | Chuyển nước đi, kiểm tra nước đi, xác định kết quả | `include/match.h`, `src/handlers/match.c`, `src/game/board.c`, `src/game/rules.c` |
+| | 12, 13 | Lưu lịch sử, xem lại trận | `src/db/match_repo.c` |
+| | 15, 16 | Đầu hàng, xin đấu lại | `src/handlers/match.c` |
+| | 17 | Giao diện | toàn bộ `client/` |
+| | 19 | Kết nối lại, giới hạn thời gian lượt | `src/core/timers.c`, `AUTH_RESUME` trong `auth.c`, nhánh trong trận của `session_on_disconnect()` |
+| | | Kiểm thử | `tests/test_board.c`, `tests/test_match.c`, `tests/fakes.c` |
+| Dùng chung | | | `include/*.h`, `Makefile`, `server.conf`, `src/util/config.c`, `src/db/db.c`, `sql/schema.sql`, bảng route trong `dispatcher.c` |
 
-| Người làm | Mục | File |
-|---|---|---|
-| Nguyễn Minh Quân | 1, 2 | `src/main.c`, `src/net/conn.c`, `src/net/framing.c`, `src/core/dispatcher.c`, `src/core/reply.c`, `tests/test_client.c` |
-| | 3, 4 | `src/handlers/auth.c` (trừ `AUTH_RESUME`), `src/core/session.c`, `src/util/crypto.c`, `src/db/user_repo.c` |
-| | 5, 6, 7, 14, 18 | `src/handlers/lobby.c`, `src/util/elo.c`, `src/game/ai.c` |
-| | 11 | `src/util/log.c` |
-| Đào Bảo Trâm | 8, 9, 10, 15, 16 | `src/handlers/match.c`, `src/game/board.c`, `src/game/rules.c`, `tests/test_board.c` |
-| | 12, 13 | `src/db/match_repo.c` |
-| | 19 | `src/core/timers.c`, `AUTH_RESUME` trong `auth.c`, phần trong trận của `session_on_disconnect()` |
-| | 17 | toàn bộ `client/` |
-| Dùng chung | | `include/*.h`, `Makefile`, `server.conf`, `src/util/config.c`, `src/db/db.c`, `sql/schema.sql`, bảng `g_routes` trong `dispatcher.c` |
-
-## Chạy server C (Linux / WSL)
+## Chạy server (Linux / WSL)
 
 ```bash
 sudo apt install build-essential libsqlite3-dev libssl-dev
 cd server
-make            # bin/server, bin/test_client
+make            # build bin/server và bin/test_client
 make run        # chạy với server.conf (cổng 5500)
-make test       # unit test game/ (sẽ FAIL cho tới khi cài xong board.c, rules.c)
 ```
 
-Test bằng tay:
+Thử bằng tay với client dòng lệnh:
 
 ```bash
 ./bin/test_client 127.0.0.1 5500
@@ -75,33 +98,22 @@ npm install
 npm run dev        # Vite + Electron, nối tới server ở 127.0.0.1:5500
 ```
 
-Server C chưa có handler nào thì dùng mock server để chơi thử ngay:
+Chơi thử giao diện mà không cần server C: dùng mock server (dừng server C trước, vì cùng cổng 5500).
 
 ```bash
 cd client
-npm run mock       # cửa sổ 1 (dừng server C trước, vì cùng cổng 5500)
+npm run mock       # cửa sổ 1
 npm run dev        # cửa sổ 2
 ```
 
-Đăng kí tài khoản mới hoặc dùng `haidang` / `123456`, rồi thách đấu `kraken` (bot tự chơi) hoặc đấu với AI.
-Chi tiết, chế độ xem thiết kế (`#gallery`) và cách làm giao diện trên trình duyệt: xem [`client/README.md`](client/README.md).
+Đăng kí tài khoản mới hoặc dùng `haidang` / `123456`, rồi thách đấu `kraken` (bot tự chơi) hoặc đấu với máy.
+Chế độ xem thiết kế (`#gallery`) và cách chạy giao diện trên trình duyệt: [`client/README.md`](client/README.md).
 
-## Kiểm tra server C có khớp giao thức không
+## Kiểm thử
 
-```bash
-cd server && make run                 # cửa sổ 1
-cd client && npm run test:net         # tầng truyền dòng: đạt 15/15 ngay bây giờ
-cd client && npm run test:mock        # cả luồng chơi: mục tiêu 36/36 khi các handler cài xong
-```
-
-## Trạng thái hiện tại
-
-| Phần | Trạng thái |
-|---|---|
-| Server: vòng `select()`, accept, đọc/ghi không chặn, bộ đệm ghi | Xong |
-| Server: tách bản tin (chia nhỏ, dính liền, giới hạn kích thước, JSON sai) | Xong, `test:net` 15/15 |
-| Server: dispatcher, bảng route, kiểm tra đăng nhập, log, config, tạo bảng SQLite | Xong; đăng kí, đăng nhập, đăng xuất, phiên đã cài (`make test-auth`), các handler khác đang trả `NOT_IMPLEMENTED` |
-| Server: logic game, handler, DB repo, ELO, AI, timers | TODO |
-| Client: Electron TCP, PING, tự kết nối lại, giữ session_id + AUTH_RESUME | Xong |
-| Client: 60 màn hình Figma; các màn chính nối dữ liệu thật | Xong, đã chạy thử với mock server |
-| Mock server + 36 bài kiểm thử luồng chơi | Xong, 36/36 |
+| Lệnh | Chạy ở | Kiểm tra gì |
+|---|---|---|
+| `make test` | `server/` | `board.c`, `rules.c`: bố trí tàu, bắn trượt / trúng / chìm, hết tàu |
+| `make test_match` | `server/` | `match.c`, `match_repo.c`: cả trận, lưu, lịch sử, đấu lại, rớt mạng, hết giờ, đấu với máy (không cần mạng) |
+| `npm run test:net` | `client/`, khi server đang chạy | Tầng truyền dòng: tách bản tin, JSON sai, bản tin quá lớn, nhiều client cùng lúc |
+| `npm run test:mock` | `client/`, khi server đang chạy | Cả luồng chơi qua TCP: đăng kí, đăng nhập, thách đấu, xếp tàu, bắn, kết thúc, lịch sử |

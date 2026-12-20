@@ -4,6 +4,7 @@
 #   make run          build rồi chạy server với server.conf
 #   make test         build và chạy unit test game/ (bin/test_board)
 #   make test_match   build và chạy kiểm thử phần trận đấu của Trâm (bin/test_match)
+#   make test-auth    test tài khoản, phiên, xếp hạng, ELO, AI (bin/test_auth)
 #   make clean        xoá build/ và bin/
 #
 # Cần: gcc, libsqlite3-dev, libssl-dev
@@ -33,7 +34,7 @@ MATCH_TEST_SRC := tests/test_match.c tests/fakes.c \
                   src/net/conn.c src/util/config.c src/util/crypto.c lib/cJSON.c
 MATCH_TEST_OBJ := $(patsubst %.c,$(BUILD)/%.o,$(MATCH_TEST_SRC))
 
-.PHONY: all run test test_match clean
+.PHONY: all run test test_match test-auth clean
 
 all: $(BIN)/server $(BIN)/test_client
 
@@ -48,6 +49,12 @@ $(BIN)/test_client: $(BUILD)/tests/test_client.o
 $(BIN)/test_board: $(BUILD)/tests/test_board.o $(GAME_OBJ)
 	@mkdir -p $(BIN)
 	$(CC) $(CFLAGS) -o $@ $^
+
+# Test phần Quân (auth, session, sảnh, ELO, AI): mọi file server trừ main.c
+AUTH_OBJ   := $(patsubst %.c,$(BUILD)/%.o,$(filter-out src/main.c,$(SERVER_SRC)) tests/test_auth.c)
+$(BIN)/test_auth: $(AUTH_OBJ)
+	@mkdir -p $(BIN)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
 
 # Quy tắc chung: build/xxx/yyy.o từ xxx/yyy.c
 # cJSON là thư viện ngoài nên tắt bớt cảnh báo
@@ -71,6 +78,8 @@ test: $(BIN)/test_board
 
 test_match: $(BIN)/test_match
 	./$(BIN)/test_match
+test-auth: $(BIN)/test_auth
+	./$(BIN)/test_auth
 
 clean:
 	rm -rf $(BUILD) $(BIN)

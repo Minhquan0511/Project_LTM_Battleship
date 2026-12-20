@@ -17,6 +17,7 @@
  */
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 #include <string.h>
 #include <errno.h>
 #include <signal.h>
@@ -145,6 +146,7 @@ int main(int argc, char **argv)
     signal(SIGTERM, on_signal_stop);
 
     log_init(g_config.log_file);
+    srand((unsigned)time(NULL)); /* cho AI và bố trí tàu ngẫu nhiên */
 
     if (db_init(g_config.db_file, g_config.schema_file) != 0) {
         log_write(LOG_ERROR, -1, -1, NULL, "khong khoi tao duoc database");

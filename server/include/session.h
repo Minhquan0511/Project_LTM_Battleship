@@ -23,6 +23,7 @@ typedef enum {
     PLAYER_DISCONNECTED_IN_GAME
 } player_state_t;
 
+#define MAX_SESSIONS 128 /* đủ cho ~100 người chơi */
 #define SESSION_ID_LEN 32 /* 16 byte ngẫu nhiên -> 32 kí tự hex */
 
 typedef struct session {
@@ -38,7 +39,8 @@ typedef struct session {
 
 const char *session_state_name(player_state_t s);
 
-/* TODO(Quân): tạo / tìm / huỷ phiên */
+/* Tạo / tìm / huỷ phiên. session_at(i): phiên ở ô i (0..MAX_SESSIONS-1), NULL nếu trống */
+session_t *session_at(int i);
 session_t *session_create(int user_id, const char *username, int elo, client_t *c);
 session_t *session_find_by_user(int user_id);
 session_t *session_find_by_id(const char *session_id);
@@ -48,7 +50,7 @@ void session_destroy(session_t *s);
 /* Gọi khi socket bị đóng (client thoát hoặc mất mạng).
  * Trâm (mục 19, đã xong): đang trong trận thì gọi match_on_disconnect() -
  * giữ trận, chuyển DISCONNECTED_IN_GAME, báo OPPONENT_DISCONNECTED cho đối thủ.
- * TODO(Quân): nếu ở sảnh thì xoá khỏi hàng đợi, huỷ lời mời, cập nhật OFFLINE. */
+ * Ở sảnh: huỷ lời mời (CHALLENGE_CANCELLED LEFT), xoá phiên, phát LOBBY_UPDATE. */
 void session_on_disconnect(client_t *c);
 
 #endif

@@ -25,7 +25,7 @@ typedef enum { AI_EASY = 0, AI_MEDIUM, AI_HARD } ai_level_t;
 
 typedef struct {
     ai_level_t level;
-    /* TODO(Quân): trạng thái HUNT/TARGET, danh sách ô ưu tiên, ... */
+    /* AI không cần nhớ gì thêm: mọi thứ suy ra từ bàn "known" */
 } ai_state_t;
 
 void ai_init(ai_state_t *ai, ai_level_t level);

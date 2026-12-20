@@ -43,3 +43,26 @@ int user_repo_create(const char *username, const char *password_hash,
     sqlite3_finalize(s);
     return rc == SQLITE_DONE ? (int)sqlite3_last_insert_rowid(db_get()) : -1;
 }
+
+int user_repo_ranked(int user_id, int limit, cJSON *arr)
+{
+    sqlite3_stmt *s = NULL;
+    const char *sql = "SELECT * FROM (SELECT RANK() OVER (ORDER BY elo DESC) AS rank,"
+                      " user_id, username, elo, wins, losses FROM Users)"
+                      " WHERE ?1 = 0 OR user_id = ?1 ORDER BY rank, user_id LIMIT ?2";
+    static const char *cols[] = { "rank", "user_id", "username", "elo", "wins", "losses" };
+    if (sqlite3_prepare_v2(db_get(), sql, -1, &s, NULL) != SQLITE_OK) return -1;
+    sqlite3_bind_int(s, 1, user_id);
+    sqlite3_bind_int(s, 2, limit);
+    int rc;
+    while ((rc = sqlite3_step(s)) == SQLITE_ROW) {
+        cJSON *o = cJSON_CreateObject();
+        for (int i = 0; i < 6; i++) {
+            if (i == 2) cJSON_AddStringToObject(o, cols[i], (const char *)sqlite3_column_text(s, i));
+            else cJSON_AddNumberToObject(o, cols[i], sqlite3_column_int(s, i));
+        }
+        cJSON_AddItemToArray(arr, o);
+    }
+    sqlite3_finalize(s);
+    return rc == SQLITE_DONE ? 0 : -1;
+}

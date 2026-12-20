@@ -179,6 +179,17 @@ session_t *session_find_by_client(const client_t *c)
     return NULL;
 }
 
+session_t *session_at(int i)
+{
+    return i < FAKE_MAX_CLIENTS && g_session_used[i] ? &g_sessions[i] : NULL;
+}
+
+const char *session_state_name(player_state_t s)
+{
+    (void)s;
+    return "ONLINE";
+}
+
 void session_destroy(session_t *s)
 {
     g_fake_destroyed_user = s->user_id;

@@ -1,8 +1,8 @@
 /*
  * session.c - Quản lí phiên đăng nhập.
  *
- * TODO(Quân): lưu danh sách phiên (mảng cố định hoặc danh sách liên kết),
- *             sinh session_id bằng crypto_random_hex(), mỗi user chỉ 1 phiên.
+ * Phiên lưu trong mảng cố định MAX_SESSIONS, session_id sinh bằng
+ * crypto_random_hex(), mỗi user chỉ 1 phiên.
  * Trâm (mục 19, đã xong): phần mất kết nối giữa trận trong session_on_disconnect.
  */
 #include <stddef.h>
@@ -14,7 +14,14 @@
 #include "match.h"
 #include "timers.h"
 #include "log.h"
-static session_t sessions[128]; /* user_id == 0: o trong */
+#include "handlers.h"
+
+static session_t sessions[MAX_SESSIONS]; /* user_id == 0: ô trống */
+
+session_t *session_at(int i)
+{
+    return sessions[i].user_id ? &sessions[i] : NULL;
+}
 
 const char *session_state_name(player_state_t s)
 {
@@ -33,7 +40,7 @@ const char *session_state_name(player_state_t s)
 session_t *session_create(int user_id, const char *username, int elo, client_t *c)
 {
     if (session_find_by_user(user_id) || session_find_by_client(c)) return NULL;
-    for (int i = 0; i < 128; i++) {
+    for (int i = 0; i < MAX_SESSIONS; i++) {
         session_t *s = &sessions[i];
         if (s->user_id) continue;
         if (crypto_random_hex(s->session_id, 16) != 0) return NULL;
@@ -51,21 +58,21 @@ session_t *session_create(int user_id, const char *username, int elo, client_t *
 
 session_t *session_find_by_user(int user_id)
 {
-    for (int i = 0; i < 128; i++)
-        if (sessions[i].user_id && sessions[i].user_id == user_id) return &sessions[i];
+    for (int i = 0; i < MAX_SESSIONS; i++)
+        if (sessions[i].user_id == user_id && user_id) return &sessions[i];
     return NULL;
 }
 
 session_t *session_find_by_id(const char *session_id)
 {
-    for (int i = 0; i < 128; i++)
+    for (int i = 0; i < MAX_SESSIONS; i++)
         if (sessions[i].user_id && strcmp(sessions[i].session_id, session_id) == 0) return &sessions[i];
     return NULL;
 }
 
 session_t *session_find_by_client(const client_t *c)
 {
-    for (int i = 0; i < 128; i++)
+    for (int i = 0; i < MAX_SESSIONS; i++)
         if (sessions[i].user_id && sessions[i].client == c) return &sessions[i];
     return NULL;
 }
@@ -98,7 +105,7 @@ void session_on_disconnect(client_t *c)
         }
     }
 
-    /* TODO(Quân): ở sảnh -> xoá khỏi hàng đợi, huỷ lời mời, OFFLINE,
-     *             phát LOBBY_UPDATE, rồi session_destroy(s) */
+    lobby_leave(s->user_id, "LEFT");
     session_destroy(s);
+    lobby_broadcast_update();
 }

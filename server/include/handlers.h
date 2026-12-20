@@ -6,6 +6,7 @@
 #define HANDLERS_H
 
 #include "dispatcher.h"
+#include "session.h"
 
 /* ---------- handlers/auth.c (Quân) ---------- */
 void handle_auth_register(client_t *c, const char *type, int req_id, cJSON *data);
@@ -22,6 +23,8 @@ void handle_challenge_accept(client_t *c, const char *type, int req_id, cJSON *d
 void handle_challenge_decline(client_t *c, const char *type, int req_id, cJSON *data);
 void handle_ai_match_create(client_t *c, const char *type, int req_id, cJSON *data);
 void handle_leaderboard_get(client_t *c, const char *type, int req_id, cJSON *data);
+/* Huỷ mọi lời mời liên quan tới user, báo CHALLENGE_CANCELLED {reason} cho hai bên */
+void lobby_leave(int user_id, const char *reason);
 
 /* Gửi LOBBY_UPDATE cho mọi người đang ở sảnh. match.c gọi mỗi khi trạng thái
  * người chơi đổi (vào trận, kết thúc trận). */

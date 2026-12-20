@@ -78,6 +78,7 @@ sudo apt install build-essential libsqlite3-dev libssl-dev
 cd server
 make            # build bin/server và bin/test_client
 make run        # chạy với server.conf (cổng 5500)
+make test-auth  # test phần Quân: tài khoản, phiên, xếp hạng, ELO, AI
 ```
 
 Thử bằng tay với client dòng lệnh:
@@ -115,5 +116,6 @@ Chế độ xem thiết kế (`#gallery`) và cách chạy giao diện trên tr�
 |---|---|---|
 | `make test` | `server/` | `board.c`, `rules.c`: bố trí tàu, bắn trượt / trúng / chìm, hết tàu |
 | `make test_match` | `server/` | `match.c`, `match_repo.c`: cả trận, lưu, lịch sử, đấu lại, rớt mạng, hết giờ, đấu với máy (không cần mạng) |
+| `make test-auth` | `server/` | `auth`, `session`, `user_repo`, `elo`, `ai`: mật khẩu, phiên, xếp hạng, ELO, AI 3 mức, xếp tàu ngẫu nhiên |
 | `npm run test:net` | `client/`, khi server đang chạy | Tầng truyền dòng: tách bản tin, JSON sai, bản tin quá lớn, nhiều client cùng lúc |
 | `npm run test:mock` | `client/`, khi server đang chạy | Cả luồng chơi qua TCP: đăng kí, đăng nhập, thách đấu, xếp tàu, bắn, kết thúc, lịch sử |

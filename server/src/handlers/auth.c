@@ -87,14 +87,17 @@ void handle_auth_login(client_t *c, const char *type, int req_id, cJSON *data)
     cJSON_AddStringToObject(out, "username", s->username);
     cJSON_AddNumberToObject(out, "elo", s->elo);
     reply_ok(c, type, req_id, out);
+    lobby_broadcast_update();
 }
 
 void handle_auth_logout(client_t *c, const char *type, int req_id, cJSON *data)
 {
     (void)data;
+    lobby_leave(c->user_id, "LEFT");
     session_destroy(session_find_by_client(c));
     c->user_id = NO_USER;
     reply_ok(c, type, req_id, NULL);
+    lobby_broadcast_update();
 }
 
 /*
@@ -148,5 +151,11 @@ void handle_auth_resume(client_t *c, const char *type, int req_id, cJSON *data)
 void handle_account_get_profile(client_t *c, const char *type, int req_id, cJSON *data)
 {
     (void)data;
-    reply_not_implemented(c, type, req_id); /* TODO(Quân) */
+    cJSON *arr = cJSON_CreateArray();
+    if (user_repo_ranked(c->user_id, 1, arr) < 0 || cJSON_GetArraySize(arr) != 1) {
+        auth_error(c, type, req_id, "INTERNAL_ERROR");
+    } else {
+        reply_ok(c, type, req_id, cJSON_DetachItemFromArray(arr, 0));
+    }
+    cJSON_Delete(arr);
 }

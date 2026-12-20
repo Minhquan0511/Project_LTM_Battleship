@@ -24,10 +24,12 @@ typedef struct {
     int losses;
 } user_record_t;
 
-/* TODO(Quân) */
 int user_repo_find_by_username(const char *username, user_record_t *out);
 int user_repo_create(const char *username, const char *password_hash,
                      const char *salt, int elo);
+/* Thêm vào arr các object {rank, user_id, username, elo, wins, losses}, xếp theo ELO.
+ * user_id = 0: top `limit` người; user_id > 0: chỉ người đó. Trả 0 hoặc -1 nếu lỗi. */
+int user_repo_ranked(int user_id, int limit, cJSON *arr);
 
 /* ---------- db/match_repo.c (Trâm - mục 12, 13) ---------- */
 int match_repo_begin(void);

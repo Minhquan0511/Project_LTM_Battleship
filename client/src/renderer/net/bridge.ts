@@ -4,7 +4,8 @@
  * Có hai loại cầu nối, cùng một giao diện NetBridge:
  *
  *   1. Electron (bình thường): window.battleship do electron/preload.cjs cung cấp.
- *      Socket TCP nằm ở Electron main (electron/net/tcpClient.cjs).
+ *      Socket TCP nằm trong chương trình C netc/bin/bsnet do Electron main chạy
+ *      (electron/net/cNetClient.cjs).
  *
  *   2. WebSocket (chỉ để phát triển giao diện trên trình duyệt):
  *      npm run mock   rồi   npm run dev:web
@@ -50,7 +51,7 @@ declare global {
 
 /**
  * Cầu nối WebSocket cho chế độ dev trên trình duyệt.
- * Bắt chước tcpClient.cjs: tự kết nối lại và tự gửi AUTH_RESUME khi có session_id.
+ * Bắt chước bsnet (netc/src/main.c): tự kết nối lại và tự gửi AUTH_RESUME khi có session_id.
  */
 function createWsBridge(url: string): NetBridge {
   const messageListeners = new Set<(m: WireMessage) => void>();

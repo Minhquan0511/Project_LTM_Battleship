@@ -3,9 +3,9 @@
  *
  * Hai việc:
  *   1. Mở cửa sổ theo khung thiết kế Figma 1440 × 1000.
- *   2. Giữ kết nối TCP tới server C (TcpClient) và làm cầu nối IPC:
- *        renderer --'net:send'--> main --TCP--> server
- *        server --TCP--> main --'net:message'--> renderer
+ *   2. Chạy chương trình mạng viết bằng C (netc/bin/bsnet) và làm cầu nối IPC:
+ *        renderer --'net:send'--> main --stdin--> bsnet --TCP--> server
+ *        server --TCP--> bsnet --stdout--> main --'net:message'--> renderer
  *
  * Địa chỉ server: biến môi trường BATTLESHIP_HOST / BATTLESHIP_PORT
  * (mặc định 127.0.0.1:5500).
@@ -14,7 +14,7 @@
 
 const path = require('node:path');
 const { app, BrowserWindow, ipcMain, shell } = require('electron');
-const { TcpClient } = require('./net/tcpClient.cjs');
+const { CNetClient } = require('./net/cNetClient.cjs');
 
 // Khung thiết kế Figma: 1440 × 1000
 const DESIGN_WIDTH = 1440;
@@ -70,7 +70,7 @@ function toRenderer(channel, payload) {
 }
 
 function setupNetwork() {
-  tcp = new TcpClient(SERVER_HOST, SERVER_PORT);
+  tcp = new CNetClient(SERVER_HOST, SERVER_PORT);
   tcp.on('status', (status) => {
     lastStatus = status;
     toRenderer('net:status', status);

@@ -8,6 +8,8 @@ server/*.log
 client/node_modules/
 client/dist/
 client/out/
+client/netc/build/
+client/netc/bin/
 
 # hệ điều hành / editor
 .DS_Store

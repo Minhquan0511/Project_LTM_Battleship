@@ -1,0 +1,208 @@
+/**
+ * netc-test.cjs - Kiểm thử phần mạng viết bằng C (netc/bin/bsnet) qua đúng lớp
+ * CNetClient mà Electron dùng.
+ *
+ * Cần server đang chạy (server C hoặc mock server) ở 127.0.0.1:5500.
+ *   npm run build:netc && npm run test:netc
+ *
+ * Người chơi A đi qua một proxy TCP để test cắt được kết nối của riêng A:
+ *   A: bsnet -> proxy (5599) -> server (5500)
+ *   B: bsnet -> server (5500)
+ *
+ * Kiểm tra:
+ *   1. kết nối, đăng kí, đăng nhập qua bsnet
+ *   2. PING tự gửi mỗi 5s, PONG không được chuyển lên
+ *   3. proxy cắt kết nối A giữa trận -> bsnet tự kết nối lại, tự gửi AUTH_RESUME, nhận MATCH_SYNC
+ *   4. proxy "rút dây" (giữ socket nhưng không chuyển dữ liệu) -> sau 15s bsnet tự phát hiện và nối lại
+ *   5. đóng stdin -> bsnet thoát
+ */
+'use strict';
+
+const net = require('node:net');
+const { CNetClient } = require('../electron/net/cNetClient.cjs');
+
+const HOST = process.env.BATTLESHIP_HOST || '127.0.0.1';
+const PORT = Number(process.env.BATTLESHIP_PORT || 5500);
+const PROXY_PORT = 5599;
+
+const FLEET = [
+  { length: 5, row: 0, col: 0, dir: 'H' },
+  { length: 4, row: 2, col: 0, dir: 'H' },
+  { length: 3, row: 4, col: 0, dir: 'H' },
+  { length: 3, row: 6, col: 0, dir: 'H' },
+  { length: 2, row: 8, col: 0, dir: 'H' },
+];
+
+let passed = 0;
+let failed = 0;
+function check(name, cond, detail) {
+  if (cond) {
+    passed++;
+    console.log(`  PASS ${name}`);
+  } else {
+    failed++;
+    console.log(`  FAIL ${name}`, detail === undefined ? '' : JSON.stringify(detail));
+  }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ---------- Proxy TCP cắt được kết nối ---------- */
+
+function startProxy() {
+  const pairs = [];
+  let blackhole = false;
+  const server = net.createServer((client) => {
+    const upstream = net.connect(PORT, HOST);
+    const pair = { client, upstream };
+    pairs.push(pair);
+    // Chế độ "rút dây": nhận nhưng không chuyển tiếp, không đóng
+    client.on('data', (d) => { if (!blackhole) upstream.write(d); });
+    upstream.on('data', (d) => { if (!blackhole) client.write(d); });
+    const end = () => { client.destroy(); upstream.destroy(); };
+    client.on('close', end);
+    upstream.on('close', end);
+    client.on('error', () => {});
+    upstream.on('error', () => {});
+  });
+  return new Promise((resolve) => {
+    server.listen(PROXY_PORT, '127.0.0.1', () => resolve({
+      cut() { for (const p of pairs.splice(0)) { p.client.destroy(); p.upstream.destroy(); } },
+      // Giữ socket cũ "chết lặng"; kết nối MỚI thì chuyển tiếp bình thường
+      unplug() {
+        blackhole = true;
+        const stale = pairs.splice(0);
+        server.removeAllListeners('connection');
+        server.on('connection', (client) => {
+          const upstream = net.connect(PORT, HOST);
+          client.pipe(upstream);
+          upstream.pipe(client);
+          client.on('error', () => {});
+          upstream.on('error', () => {});
+        });
+        return stale;
+      },
+      close() { server.close(); },
+    }));
+  });
+}
+
+/* ---------- Bọc CNetClient cho dễ test ---------- */
+
+function makePlayer(name, port) {
+  const c = new CNetClient(HOST, port);
+  const p = { name, c, inbox: [], statuses: [], pongs: 0, nextReq: 1 };
+  c.on('message', (m) => {
+    if (m.type === 'PONG') p.pongs++;
+    p.inbox.push(m);
+  });
+  c.on('status', (s) => p.statuses.push(s));
+
+  p.waitFor = async (pred, timeoutMs = 5000) => {
+    const start = Date.now();
+    for (;;) {
+      const i = p.inbox.findIndex(pred);
+      if (i >= 0) return p.inbox.splice(i, 1)[0];
+      if (Date.now() - start > timeoutMs) return null;
+      await sleep(20);
+    }
+  };
+  p.waitStatus = async (pred, timeoutMs) => {
+    const start = Date.now();
+    for (;;) {
+      const i = p.statuses.findIndex(pred);
+      if (i >= 0) return p.statuses.splice(0, i + 1)[i];
+      if (Date.now() - start > timeoutMs) return null;
+      await sleep(20);
+    }
+  };
+  p.request = async (type, data) => {
+    const req_id = p.nextReq++;
+    if (!c.send({ type, req_id, data })) return { ok: false, error: { code: 'NOT_CONNECTED' } };
+    const r = await p.waitFor((m) => m.type === type && m.req_id === req_id);
+    return r || { ok: false, error: { code: 'TIMEOUT' } };
+  };
+  p.event = (type, timeoutMs) => p.waitFor((m) => m.type === type && m.req_id === undefined, timeoutMs);
+  return p;
+}
+
+async function main() {
+  const proxy = await startProxy();
+  const a = makePlayer('A', PROXY_PORT);
+  const b = makePlayer('B', PORT);
+  a.c.connect();
+  b.c.connect();
+
+  console.log('Ket noi qua bsnet');
+  check('A connected', await a.waitStatus((s) => s.state === 'connected', 5000));
+  check('B connected', await b.waitStatus((s) => s.state === 'connected', 5000));
+
+  console.log('Dang ki, dang nhap');
+  const suffix = Date.now() % 100000;
+  const ua = `netca${suffix}`;
+  const ub = `netcb${suffix}`;
+  await a.request('AUTH_REGISTER', { username: ua, password: '123456', confirm_password: '123456' });
+  await b.request('AUTH_REGISTER', { username: ub, password: '123456', confirm_password: '123456' });
+  const la = await a.request('AUTH_LOGIN', { username: ua, password: '123456' });
+  const lb = await b.request('AUTH_LOGIN', { username: ub, password: '123456' });
+  check('A dang nhap, co session_id', la.ok && typeof la.data.session_id === 'string', la);
+  check('B dang nhap', lb.ok, lb);
+  const idA = la.data?.user_id;
+  const idB = lb.data?.user_id;
+
+  console.log('PING / PONG (cho 6 giay)');
+  await sleep(6000);
+  check('PONG khong duoc chuyen len giao dien', a.pongs === 0 && b.pongs === 0, { a: a.pongs, b: b.pongs });
+  check('van ket noi sau 6 giay', a.c.connected && b.c.connected);
+
+  console.log('Vao tran');
+  const cs = await a.request('CHALLENGE_SEND', { to_user_id: idB });
+  const cr = await b.event('CHALLENGE_RECEIVED');
+  check('B nhan loi thach dau', cs.ok && cr, { cs, cr });
+  await b.request('CHALLENGE_ACCEPT', { challenge_id: cr?.data.challenge_id });
+  const ms = await a.event('MATCH_START');
+  await b.event('MATCH_START');
+  const matchId = ms?.data.match_id;
+  await a.request('MATCH_PLACE_SHIPS', { match_id: matchId, ships: FLEET });
+  await b.request('MATCH_PLACE_SHIPS', { match_id: matchId, ships: FLEET });
+  check('MATCH_BEGIN', await a.event('MATCH_BEGIN'));
+  await b.event('MATCH_BEGIN');
+
+  console.log('Cat ket noi A (server dong socket)');
+  proxy.cut();
+  check('A bao mat ket noi', await a.waitStatus((s) => s.state === 'disconnected', 3000));
+  check('B nhan OPPONENT_DISCONNECTED', await b.event('OPPONENT_DISCONNECTED', 3000));
+  check('A tu ket noi lai', await a.waitStatus((s) => s.state === 'connected', 5000));
+  const resume = await a.waitFor((m) => m.type === 'AUTH_RESUME', 3000);
+  check('bsnet tu gui AUTH_RESUME, server tra ok', resume?.ok && resume.data.user_id === idA, resume);
+  const sync = await a.event('MATCH_SYNC', 3000);
+  check('A nhan MATCH_SYNC dung tran', sync?.data.match_id === matchId, sync);
+  check('B nhan OPPONENT_RECONNECTED', await b.event('OPPONENT_RECONNECTED', 3000));
+  const h = await a.request('HISTORY_LIST', {});
+  check('gui tiep binh thuong sau khi noi lai', h.ok, h);
+
+  console.log('Rut day: socket con mo nhung khong co du lieu (cho toi 20 giay)');
+  const stale = proxy.unplug();
+  const dead = await a.waitStatus((s) => s.state === 'disconnected' && s.detail.includes('qua lau'), 20000);
+  check('bsnet tu phat hien sau 15 giay khong nhan duoc gi', dead, a.statuses);
+  check('A tu ket noi lai lan 2', await a.waitStatus((s) => s.state === 'connected', 5000));
+  const resume2 = await a.waitFor((m) => m.type === 'AUTH_RESUME', 3000);
+  check('AUTH_RESUME lan 2 ok (server tach socket cu)', resume2?.ok, resume2);
+  check('MATCH_SYNC lan 2', await a.event('MATCH_SYNC', 3000));
+  for (const p of stale) { p.client.destroy(); p.upstream.destroy(); }
+
+  console.log('Dong app');
+  const exited = new Promise((r) => a.c.child.once('exit', () => r(true)));
+  a.c.close();
+  check('bsnet thoat khi dong stdin', await Promise.race([exited, sleep(2000).then(() => false)]));
+  b.c.close();
+  proxy.close();
+
+  console.log(`\n${passed}/${passed + failed} PASS`);
+  process.exit(failed === 0 ? 0 : 1);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

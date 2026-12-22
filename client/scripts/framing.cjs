@@ -1,7 +1,8 @@
 /**
  * framing.cjs - Đóng gói / tách bản tin "4 byte độ dài (big-endian) + JSON".
  *
- * Phải khớp với server/src/net/framing.c và server/include/common.h.
+ * Dùng cho các script kiểm thử (net-smoke-test, mock-flow-test) nói chuyện thẳng với server.
+ * Phải khớp với server/src/net/framing.c và netc/src/conn.c.
  */
 'use strict';
 

@@ -13,7 +13,7 @@
 'use strict';
 
 const net = require('node:net');
-const { encodeFrame, FrameDecoder } = require('../electron/net/framing.cjs');
+const { encodeFrame, FrameDecoder } = require('./framing.cjs');
 
 const HOST = process.env.BATTLESHIP_HOST || '127.0.0.1';
 const PORT = Number(process.env.BATTLESHIP_PORT || 5500);

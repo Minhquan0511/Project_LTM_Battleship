@@ -77,9 +77,15 @@ history2 -> replay2-start · global-ranking · profile2 · settings (Đăng xu�
 electron/
   main.cjs            cửa sổ 1440×1000 + cầu nối IPC net:send / net:message / net:status
   preload.cjs         window.battleship = { send, getStatus, onMessage, onStatus }
-  net/framing.cjs     4 byte độ dài (big-endian) + JSON
-  net/tcpClient.cjs   TCP, PING 5s, tự kết nối lại, giữ session_id và tự gửi AUTH_RESUME
+  net/cNetClient.cjs  chạy netc/bin/bsnet, ghi bản tin vào stdin, đọc stdout theo từng dòng
+netc/                 phần mạng viết bằng C (bsnet <host> <port>)
+  src/main.c          vòng select() trên stdin + socket: PING 5s, quá 15s im lặng thì ngắt,
+                      tự kết nối lại 1s -> 10s, giữ session_id và tự gửi AUTH_RESUME
+  src/conn.c          socket không chặn, connect không chặn, bộ đệm, 4 byte độ dài + JSON
+  Makefile            make -> bin/bsnet (npm run dev / npm start tự gọi)
 scripts/
+  framing.cjs         4 byte độ dài + JSON (cho các script kiểm thử)
+  netc-test.cjs       kiểm thử bsnet: PING, cắt kết nối, AUTH_RESUME, rút dây
   mock-server.cjs     server giả lập đúng docs/protocol.md (+ bot kraken)
   mock-flow-test.cjs  36 bài kiểm thử luồng chơi
   net-smoke-test.cjs  15 bài kiểm thử tầng truyền dòng

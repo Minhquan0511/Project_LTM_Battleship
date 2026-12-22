@@ -10,12 +10,12 @@ Bài tập lớn môn Thực hành Lập trình mạng (IT4062), nhóm 9.
 ## Tổng quan
 
 - **Server:** C, POSIX socket, một luồng, I/O multiplexing bằng `select()`, socket không chặn, dữ liệu lưu trong SQLite.
-- **Client:** app desktop Electron + React + TypeScript, giao diện dựng từ Figma. Process main của Electron giữ kết nối TCP, tự gửi PING và tự kết nối lại khi mất mạng.
+- **Client:** app desktop Electron + React + TypeScript, giao diện dựng từ Figma. Toàn bộ phần mạng của client viết bằng C (`client/netc/`, chương trình `bsnet`): socket TCP, vòng `select()`, tách bản tin, PING, tự kết nối lại và khôi phục phiên. Electron chạy `bsnet` như tiến trình con và trao đổi JSON với nó qua stdin/stdout.
 - **Giao thức:** mỗi bản tin gồm 4 byte độ dài (big-endian) + JSON `{type, req_id, data}`. Đặc tả đầy đủ: [`docs/protocol.md`](docs/protocol.md).
 - **Luật chơi:** bàn 10×10, đội tàu 5-4-3-3-2. Mỗi phát bắn hợp lệ đều đổi lượt. Mỗi lượt 30 giây, quá giờ 3 lần liên tiếp thì thua. Rớt mạng giữa trận được chờ 60 giây để kết nối lại. ELO K = 32; đấu với máy không tính ELO.
 
 ```
-client (Electron)  ──TCP──►  main.c: vòng select()
+giao diện (React) ─IPC─► Electron main ─stdin/stdout─► bsnet (C, select()) ──TCP──►  main.c: vòng select()
                                ├─ framing.c     tách bản tin theo 4 byte độ dài
                                ├─ dispatcher.c  đọc "type", gọi handler
                                │    ├─ auth.c    đăng kí, đăng nhập, khôi phục phiên
@@ -41,7 +41,9 @@ server/
   tests/                    test_board.c, test_match.c (+ fakes.c), test_auth.c, test_client.c
   server.conf               cổng, file DB, thời gian lượt, ELO...
 client/
-  electron/                 main.cjs, preload.cjs, net/ (TCP, PING, tự kết nối lại)
+  netc/                     phần mạng của client bằng C: src/main.c (vòng select, PING, kết nối lại,
+                            AUTH_RESUME), src/conn.c (socket không chặn, tách bản tin), Makefile
+  electron/                 main.cjs, preload.cjs, net/cNetClient.cjs (chạy bsnet, chuyển JSON qua lại)
   src/renderer/net/         protocol.ts, session.ts (store), bridge.ts, convert.ts
   src/renderer/screens/     các màn hình theo khung Figma
   scripts/mock-server.cjs   server giả lập đúng giao thức, có bot "kraken"
@@ -67,6 +69,7 @@ docs/
 | | 12, 13 | Lưu lịch sử, xem lại trận | `src/db/match_repo.c` |
 | | 15, 16 | Đầu hàng, xin đấu lại | `src/handlers/match.c` |
 | | 17 | Giao diện | toàn bộ `client/` |
+| | 19 | Kết nối lại phía client (C) | `client/netc/` |
 | | 19 | Kết nối lại, giới hạn thời gian lượt | `src/core/timers.c`, `AUTH_RESUME` trong `auth.c`, nhánh trong trận của `session_on_disconnect()` |
 | | | Kiểm thử | `tests/test_board.c`, `tests/test_match.c`, `tests/fakes.c` |
 | Dùng chung | | | `include/*.h`, `Makefile`, `server.conf`, `src/util/config.c`, `src/db/db.c`, `sql/schema.sql`, bảng route trong `dispatcher.c` |
@@ -91,12 +94,12 @@ Thử bằng tay với client dòng lệnh:
 
 ## Chạy client
 
-Cần Node.js 20 trở lên.
+Cần Node.js 20 trở lên và gcc + make (gói `build-essential`) để build phần mạng C.
 
 ```bash
 cd client
 npm install
-npm run dev        # Vite + Electron, nối tới server ở 127.0.0.1:5500
+npm run dev        # tự build netc (make), rồi chạy Vite + Electron, nối tới server ở 127.0.0.1:5500
 ```
 
 Chơi thử giao diện mà không cần server C: dùng mock server (dừng server C trước, vì cùng cổng 5500).
@@ -119,3 +122,4 @@ Chế độ xem thiết kế (`#gallery`) và cách chạy giao diện trên tr�
 | `make test-auth` | `server/` | `auth`, `session`, `user_repo`, `elo`, `ai`: mật khẩu, phiên, xếp hạng, ELO, AI 3 mức, xếp tàu ngẫu nhiên |
 | `npm run test:net` | `client/`, khi server đang chạy | Tầng truyền dòng: tách bản tin, JSON sai, bản tin quá lớn, nhiều client cùng lúc |
 | `npm run test:mock` | `client/`, khi server đang chạy | Cả luồng chơi qua TCP: đăng kí, đăng nhập, thách đấu, xếp tàu, bắn, kết thúc, lịch sử |
+| `npm run test:netc` | `client/`, khi server đang chạy | Phần mạng C của client: PING, cắt kết nối giữa trận rồi tự nối lại + `AUTH_RESUME`, phát hiện "rút dây" sau 15 giây |

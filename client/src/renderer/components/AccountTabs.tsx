@@ -2,7 +2,7 @@ import type { Screen } from '../screenIds';
 import { at } from '../styles/at';
 import './AccountTabs.css';
 
-/** Thanh tab "Hồ sơ cá nhân / Lịch sử trận đấu" (khung 14, 15) */
+/** Thanh tab "Hồ sơ cá nhân / Lịch sử trận đấu" */
 export function AccountTabs({ active, onNavigate }: { active: 'profile' | 'history'; onNavigate: (s: Screen) => void }) {
   return (
     <nav className="account-tabs" style={at(48, 140, 1344, 52)} aria-label="Tài khoản">

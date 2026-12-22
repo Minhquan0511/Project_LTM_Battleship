@@ -1,14 +1,11 @@
 /*
- * ai.c - Máy chơi Battleship.
- *
- * Người làm: Nguyễn Minh Quân (mục 18)
+ * Máy chơi Battleship.
  *
  * Mỗi ô chưa bắn được chấm điểm, rồi chọn ngẫu nhiên một ô điểm cao nhất:
- * EASY  : mọi ô như nhau (bắn ngẫu nhiên)
- * MEDIUM: ô kề một ô đã trúng (tàu chưa chìm) được ưu tiên (HUNT/TARGET)
- * HARD  : bản đồ xác suất - đếm số cách đặt tàu phủ lên ô, cách đặt đi qua
- *         ô đã trúng được cộng rất nhiều điểm
- * AI không cần nhớ gì: mọi thứ suy ra từ bàn "known".
+ *   EASY  : mọi ô bằng điểm nhau (bắn ngẫu nhiên)
+ *   MEDIUM: ưu tiên ô kề ô đã trúng của tàu chưa chìm
+ *   HARD  : đếm số cách đặt tàu đi qua ô, cách nào đi qua ô đã trúng
+ *           thì được cộng nhiều điểm hơn
  */
 #include <stdlib.h>
 #include "util.h"

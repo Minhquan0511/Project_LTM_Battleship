@@ -62,7 +62,7 @@ export interface Route {
   title: string;
   top: TopChrome;
   footer: 'v1' | 'v2' | 'none';
-  /** Màn dùng dữ liệu thật khi đã đăng nhập (các khung trạng thái khác giữ dữ liệu mẫu) */
+  /** Màn dùng dữ liệu thật khi đã đăng nhập (các màn khác dùng dữ liệu mẫu) */
   live?: true;
   render: (ctx: AppCtx) => ReactNode;
 }

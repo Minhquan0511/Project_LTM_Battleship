@@ -14,7 +14,7 @@ export interface MatchRecord {
   ai?: boolean;
 }
 
-/** Các trận gần nhất của Minh Anh (khung 15, 28, 53) */
+/** Lịch sử trận mẫu của Minh Anh */
 export const HISTORY: MatchRecord[] = [
   { code: 'BS2048', opponent: 'Kraken', when: '29/11 · 14:42', outcome: 'win', elo: 19, duration: '09:48' },
   { code: 'AI0086', opponent: 'Hoa tiêu · AI', when: '29/11 · 14:20', outcome: 'win', elo: null, duration: '07:36', ai: true },

@@ -13,7 +13,7 @@ const FILTERS: Array<{ id: Filter; label: string; x: number }> = [
   { id: 'ai', label: 'Đấu máy', x: 364 },
 ];
 
-/** "15 · Lịch sử trận đấu" */
+/** Màn Lịch sử trận đấu */
 export function HistoryScreen({ onNavigate }: { onNavigate: (s: Screen) => void }) {
   const [filter, setFilter] = useState<Filter>('all');
   const rows = useMemo(

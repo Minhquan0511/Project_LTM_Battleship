@@ -1,4 +1,4 @@
-# Makefile - bsnet: phần mạng của client, viết bằng C
+# Build bsnet, chương trình mạng của client
 #
 #   make          build bin/bsnet
 #   make clean    xoá build/ và bin/

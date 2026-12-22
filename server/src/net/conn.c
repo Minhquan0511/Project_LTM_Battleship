@@ -1,5 +1,5 @@
 /*
- * conn.c - Bảng client, accept / recv / send / close.
+ * Bảng client, nhận kết nối, đọc, gửi và đóng socket.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,7 +40,7 @@ client_t *conn_accept(int listen_fd)
     int fd = accept(listen_fd, (struct sockaddr *)&client_addr, &addr_len);
     if (fd < 0) {
         if (errno != EAGAIN && errno != EWOULDBLOCK) {
-            perror("accept");
+            log_write(LOG_ERROR, -1, -1, NULL, "loi accept: %s", strerror(errno));
         }
         return NULL;
     }

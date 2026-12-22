@@ -4,7 +4,7 @@ import { BOARD_SIZE, SHIPS, cellKey, shipCells } from './fleet';
 export type ShotResult = 'hit' | 'miss';
 export type Shots = Record<string, ShotResult>;
 
-/** Hạm đội (ẩn) của Kraken – khớp các phát bắn đã có trong khung "05 · Trận đấu". */
+/** Vị trí tàu mẫu của Kraken, khớp với các phát bắn mẫu bên dưới */
 export const ENEMY_FLEET: Fleet = {
   submarine: { id: 'submarine', col: 2, row: 0, orientation: 'h' }, // C1–E1
   destroyer: { id: 'destroyer', col: 1, row: 2, orientation: 'h' }, // B3–C3 (đã chìm)
@@ -13,7 +13,7 @@ export const ENEMY_FLEET: Fleet = {
   carrier: { id: 'carrier', col: 0, row: 9, orientation: 'h' }, // A10–E10
 };
 
-/** Các phát bắn đã diễn ra trước lượt 18 (theo thiết kế). [cột, hàng] */
+/** Các phát bắn mẫu đã diễn ra trước lượt 18: [cột, hàng] */
 export const SEED_PLAYER_SHOTS: Array<[number, number]> = [
   [1, 2], [2, 2], [5, 4], [5, 5], // B3, C3, F5, F6
   [0, 0], [4, 1], [7, 2], [9, 3], [1, 4], [8, 5], [3, 6], [1, 8], [6, 8], // trượt
@@ -82,9 +82,8 @@ export const formatClock = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
 /**
- * Hạm đội Kraken ở các khung trận đấu phiên bản 2 (27, 31–35, 43, 55, 61, 62, 67).
- * Bố trí được chọn để mọi dấu bắn trong Figma đều hợp lệ: thiết giáp hạm H4–H7
- * (đã trúng H5, H6 – mục tiêu H7), tàu khu trục G10–H10 đã chìm.
+ * Vị trí tàu mẫu của Kraken ở màn trận đấu mới. Tàu H4–H7 đã trúng H5, H6;
+ * tàu G10–H10 đã chìm.
  */
 export const KRAKEN_V2: Fleet = {
   carrier: { id: 'carrier', col: 1, row: 2, orientation: 'h' }, // B3–F3

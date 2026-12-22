@@ -1,4 +1,4 @@
-/* Kiểu chữ phiên bản 2: line-height cố định như Figma */
+/* Kiểu chữ: line-height cố định như Figma */
 .h2-crumb,
 .h2-sub,
 .h2-text {
@@ -42,7 +42,7 @@
   line-height: 32px;
 }
 
-/* Nút phiên bản 2: viền 2px, bo 12, chữ 16 Bold canh giữa */
+/* Nút viền 2px, bo 12, chữ 16 Bold canh giữa */
 .h2-btn {
   background: var(--color-surface);
   border: 2px solid var(--color-ink);
@@ -84,6 +84,10 @@
 
 .h2-search:focus {
   border-color: var(--color-teal-ink);
+}
+
+.h2-rows {
+  overflow-y: auto;
 }
 
 .h2-row {

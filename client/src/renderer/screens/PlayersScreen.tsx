@@ -2,17 +2,21 @@ import { useEffect, useMemo, useState } from 'react';
 import { Button } from '../components/Button';
 import { icons } from '../assets';
 import { fmt, ONLINE_PLAYERS, ONLINE_TOTAL, type OnlinePlayer, type PlayerStatus } from '../data/players';
-import type { LobbyPlayer } from '../net/protocol';
-import { challenge, refreshLobby, showToast, useSession } from '../net/session';
+import type { LobbyPlayer, ServerPlayerState } from '../net/protocol';
+import { challenge, challengeNearest, refreshLobby, useSession } from '../net/session';
 import type { Screen } from '../screenIds';
 import { at } from '../styles/at';
 import './PlayersScreen.css';
 
 const STATUS: Record<PlayerStatus, { label: string; sub: string }> = {
   ready: { label: 'Sẵn sàng', sub: 'Có thể nhận thách đấu' },
+  waiting: { label: 'Đang mời', sub: 'Đang chờ đối thủ trả lời' },
   playing: { label: 'Đang đấu', sub: 'Đang bận trong trận' },
   placing: { label: 'Đang xếp tàu', sub: 'Đang bận trong trận' },
 };
+
+const statusOf = (state: ServerPlayerState): PlayerStatus =>
+  state === 'ONLINE' ? 'ready' : state === 'CHALLENGING' || state === 'IN_QUEUE' ? 'waiting' : state === 'PLACING_SHIPS' ? 'placing' : 'playing';
 
 /** Màu huy hiệu và biểu tượng xoay vòng cho người chơi thật */
 const BADGES = [
@@ -23,7 +27,7 @@ const BADGES = [
   { badge: '#ffe6db', icon: icons.fleetStar },
 ];
 
-/** "10 · Người chơi trực tuyến" */
+/** Màn Người chơi trực tuyến */
 export function PlayersScreen({ onNavigate, live = false }: { onNavigate: (s: Screen) => void; live?: boolean }) {
   const [query, setQuery] = useState('');
   const user = useSession((s) => s.user);
@@ -43,22 +47,20 @@ export function PlayersScreen({ onNavigate, live = false }: { onNavigate: (s: Sc
             .map((p, i) => ({
               name: p.username,
               elo: p.elo,
-              status: (p.state === 'ONLINE' ? 'ready' : p.state === 'PLACING_SHIPS' ? 'placing' : 'playing') as PlayerStatus,
+              status: statusOf(p.state),
               ...BADGES[i % BADGES.length],
               raw: p,
             }))
         : ONLINE_PLAYERS,
     [live, lobby, user],
   );
-  // Khung danh sách đủ chỗ cho 6 hàng
   const list = useMemo(
-    () => source.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 6),
+    () => source.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase())),
     [source, query],
   );
-  const total = live ? lobby.length : ONLINE_TOTAL;
+  const total = live ? source.length : ONLINE_TOTAL;
   const pickChallenge = (p: (typeof source)[number]) => (p.raw ? challenge(p.raw) : onNavigate('challenge-sent'));
-  const random = () =>
-    live ? showToast('Máy chủ chưa hỗ trợ ghép trận ngẫu nhiên. Hãy mời một đối thủ nhé!', 'info') : onNavigate('matchmaking');
+  const random = () => (live ? challengeNearest() : onNavigate('matchmaking'));
 
   return (
     <div className="canvas">
@@ -75,9 +77,11 @@ export function PlayersScreen({ onNavigate, live = false }: { onNavigate: (s: Sc
         <span className="players-tabs__active" style={at(6, 6, 158, 42)}>
           Người chơi ({total})
         </span>
-        <button type="button" className="abs players-tabs__tab" style={at(196, 18)} onClick={() => onNavigate('lobby')}>
-          Phòng chơi
-        </button>
+        {!live && (
+          <button type="button" className="abs players-tabs__tab" style={at(196, 18)} onClick={() => onNavigate('lobby')}>
+            Phòng chơi
+          </button>
+        )}
         <input
           className="players-tabs__search"
           style={at(545, 7, 400, 40)}
@@ -98,11 +102,11 @@ export function PlayersScreen({ onNavigate, live = false }: { onNavigate: (s: Sc
         <span className="abs players-list__head" style={at(531, 20)}>
           TRẠNG THÁI
         </span>
-        <ol className="players-list__rows" style={at(10, 58)}>
+        <ol className="players-list__rows" style={at(10, 58, 940, 440)}>
           {list.map((p, i) => {
             const ready = p.status === 'ready';
             return (
-              <li key={p.name} className={`players-row${i % 2 === 0 ? ' is-striped' : ''}`}>
+              <li key={p.raw?.user_id ?? p.name} className={`players-row${i % 2 === 0 ? ' is-striped' : ''}`}>
                 <span className="players-row__badge" style={{ background: p.badge }}>
                   <img src={p.icon} width={24} height={24} alt="" />
                 </span>

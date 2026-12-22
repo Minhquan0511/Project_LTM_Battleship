@@ -1,20 +1,20 @@
 /**
- * session.ts - Trạng thái "thật" lấy từ server (Zustand) và các hành động gửi lên server.
+ * Lưu trạng thái lấy từ server (dùng Zustand) và các hàm gửi yêu cầu lên server.
  *
- * Nguyên tắc:
- *   - Mọi bản tin server gửi về đều đi qua handleServerMessage().
- *   - Màn hình chỉ đọc state (useSession) và gọi các hàm hành động bên dưới.
- *   - Kết quả nước đi, lượt chơi, thắng thua: chỉ tin server.
+ * Mọi bản tin từ server đi qua handleServerMessage(). Màn hình chỉ đọc trạng thái
+ * bằng useSession và gọi các hàm bên dưới. Lượt chơi, kết quả bắn và thắng thua
+ * đều do server quyết định.
  *
- * Khi không đăng nhập (hoặc không có server) các màn hình dùng dữ liệu mẫu
- * như bản thiết kế, nên trang #gallery vẫn xem được đủ 60 khung Figma.
+ * Khi chưa đăng nhập hoặc không có server, các màn hình dùng dữ liệu mẫu.
  */
 import { create } from 'zustand';
 import type { Shots } from '../game/battle';
 import type { Fleet, ShipId } from '../game/fleet';
 import { SHIPS, cellKey, coordLabel, shipCells } from '../game/fleet';
 import type { ReplayScript } from '../game/replay';
+import { usePrefs, type Prefs } from '../prefs';
 import type { Screen } from '../screenIds';
+import { playSound } from '../sound';
 import { bridge, type NetStatus, type WireMessage } from './bridge';
 import { AI_NAMES, fleetToWire, fullDateTime, matchCode, wireToFleet, wireToShip } from './convert';
 import {
@@ -32,10 +32,6 @@ import {
   type ReplayData,
   type WireShip,
 } from './protocol';
-
-/* ================================================================== */
-/* Kiểu dữ liệu                                                        */
-/* ================================================================== */
 
 /** Giai đoạn của một lượt trên màn trận đấu (khớp Battle2Screen) */
 export type LivePhase = 'turn' | 'processing' | 'result' | 'enemy' | 'ai-thinking' | 'timeout';
@@ -149,10 +145,6 @@ export interface SessionState {
   toast: { text: string; kind: 'error' | 'info' } | null;
 }
 
-/* ================================================================== */
-/* Store                                                               */
-/* ================================================================== */
-
 export const useSession = create<SessionState>(() => ({
   net: { state: bridge ? 'connecting' : 'offline' },
   hasServer: !!bridge,
@@ -176,15 +168,13 @@ const set = useSession.setState;
 /** true khi màn hình nên hiện dữ liệu thật (đã đăng nhập qua server) */
 export const isLive = () => !!get().user;
 
-/* ---------- điều hướng: App.tsx đăng kí hàm go() ---------- */
+/* App.tsx đăng kí hàm chuyển màn go() ở đây */
 
 let navigateFn: (s: Screen) => void = () => {};
 export function setNavigator(fn: (s: Screen) => void) {
   navigateFn = fn;
 }
 const navigate = (s: Screen) => navigateFn(s);
-
-/* ---------- thông báo nhỏ ---------- */
 
 let toastTimer: number | undefined;
 export function showToast(text: string, kind: 'error' | 'info' = 'error') {
@@ -193,9 +183,10 @@ export function showToast(text: string, kind: 'error' | 'info' = 'error') {
   toastTimer = window.setTimeout(() => set({ toast: null }), 4000);
 }
 
-/* ================================================================== */
-/* Tiện ích cho trận đấu                                               */
-/* ================================================================== */
+/** Thông báo có thể tắt ở màn Cài đặt */
+function notify(pref: keyof Prefs, text: string) {
+  if (usePrefs.getState()[pref]) showToast(text, 'info');
+}
 
 const waitPhase = (m: LiveMatch): LivePhase => (m.isAi ? 'ai-thinking' : 'enemy');
 
@@ -262,10 +253,6 @@ function countSunk(fleet: Fleet, shots: Shots) {
   return Object.values(fleet).filter((s) => s && shipCells(s).every(([c, r]) => shots[cellKey(c, r)] === 'hit')).length;
 }
 
-/* ================================================================== */
-/* Xử lí bản tin từ server                                             */
-/* ================================================================== */
-
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export function handleServerMessage(msg: WireMessage) {
   if (resolvePending(msg)) return;
@@ -273,13 +260,13 @@ export function handleServerMessage(msg: WireMessage) {
   const me = get().user;
 
   switch (msg.type) {
-    /* ---- phiên ---- */
-    case 'AUTH_RESUME': // bsnet (client/netc) tự gửi khi kết nối lại
+    case MSG.AUTH_RESUME: // bsnet tự gửi khi kết nối lại, resumeAfterReload() gửi khi tải lại trang
       if (msg.ok) {
         set({ user: { user_id: d.user_id, username: d.username, elo: d.elo } });
-        showToast('Đã kết nối lại máy chủ.', 'info');
+        notify('connection', 'Đã kết nối lại máy chủ.');
         if (!d.state || d.state === 'ONLINE') {
           if (get().match && !get().match!.result) set({ match: null });
+          if (get().screen === 'login') navigate('home2');
           refreshLobby();
         }
       } else {
@@ -295,7 +282,6 @@ export function handleServerMessage(msg: WireMessage) {
       showToast('Tài khoản vừa đăng nhập ở nơi khác.');
       break;
 
-    /* ---- sảnh ---- */
     case EVT.LOBBY_UPDATE:
       set({ lobby: d.players ?? [] });
       break;
@@ -304,7 +290,7 @@ export function handleServerMessage(msg: WireMessage) {
       set((s) => ({
         invites: [...s.invites, { kind: 'challenge', challenge_id: d.challenge_id, from_user_id: d.from_user_id, from_username: d.from_username, from_elo: d.from_elo, at: Date.now() }],
       }));
-      showToast(`${d.from_username} muốn thách đấu bạn!`, 'info');
+      notify('challenge', `${d.from_username} muốn thách đấu bạn!`);
       break;
 
     case EVT.CHALLENGE_CANCELLED: {
@@ -322,10 +308,9 @@ export function handleServerMessage(msg: WireMessage) {
       set((s) => ({
         invites: [...s.invites, { kind: 'rematch', match_id: d.match_id, from_user_id: d.from_user_id, from_username: d.from_username, from_elo: d.from_elo ?? 0, at: Date.now() }],
       }));
-      showToast(`${d.from_username} muốn đấu lại!`, 'info');
+      notify('challenge', `${d.from_username} muốn đấu lại!`);
       break;
 
-    /* ---- trận đấu ---- */
     case EVT.MATCH_START: {
       const m = newMatch(d);
       set((s) => ({
@@ -350,6 +335,7 @@ export function handleServerMessage(msg: WireMessage) {
         startedAt: Date.now(),
       });
       navigate(m.isAi ? 'ai-battle' : 'battle2');
+      if (!m.isAi) notify('ready', `${m.opponent.username} đã sẵn sàng, trận đấu bắt đầu!`);
       break;
     }
 
@@ -373,12 +359,12 @@ export function handleServerMessage(msg: WireMessage) {
 
     case EVT.OPPONENT_DISCONNECTED:
       updateMatch({ opponentOnline: false, opponentWaitSec: d.reconnect_wait_sec ?? null });
-      showToast(`${get().match?.opponent.username ?? 'Đối thủ'} mất kết nối, trận tạm dừng.`, 'info');
+      notify('connection', `${get().match?.opponent.username ?? 'Đối thủ'} mất kết nối, trận tạm dừng.`);
       break;
 
     case EVT.OPPONENT_RECONNECTED:
       updateMatch((m) => ({ opponentOnline: true, opponentWaitSec: null, turnDeadline: deadlineFrom(d.turn_remaining_ms) ?? m.turnDeadline }));
-      showToast('Đối thủ đã kết nối lại.', 'info');
+      notify('connection', 'Đối thủ đã kết nối lại.');
       break;
 
     case EVT.MATCH_SYNC:
@@ -405,6 +391,7 @@ function applyFireResult(d: any) {
   const myTurnNext = d.next_turn_user_id === me.user_id;
   const derived: LivePhase = myTurnNext ? 'turn' : waitPhase(m);
   const coord = coordLabel(d.col, d.row);
+  playSound(d.result === 'SUNK' ? 'sunk' : res);
 
   if (mine) {
     const myShots = { ...m.myShots, [key]: res };
@@ -508,6 +495,7 @@ function applyMatchEnd(d: MatchEndData) {
   // Chờ người chơi nhìn thấy phát bắn cuối rồi mới sang màn kết quả
   window.setTimeout(() => {
     if (get().match?.matchId !== m.matchId) return;
+    playSound(won ? 'win' : 'lose');
     if (m.isAi) navigate(won ? 'ai-result' : 'defeat2');
     else if (!won && d.reason === 'SURRENDER') navigate('surrender-result');
     else navigate(won ? 'victory-saved' : 'defeat2');
@@ -515,7 +503,17 @@ function applyMatchEnd(d: MatchEndData) {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
+/** session_id giữ trong sessionStorage: còn khi tải lại trang, mất khi tắt app */
+const SID_KEY = 'battleship.sid';
+
+/** Tải lại trang làm mất user nhưng server vẫn giữ phiên -> xin lại phiên, khỏi đăng nhập lại */
+function resumeAfterReload(net: NetStatus) {
+  const session_id = sessionStorage.getItem(SID_KEY);
+  if (net.state === 'connected' && session_id && !get().user) bridge?.send({ type: MSG.AUTH_RESUME, data: { session_id } });
+}
+
 function resetSession() {
+  sessionStorage.removeItem(SID_KEY);
   set({
     user: null,
     profile: null,
@@ -533,8 +531,12 @@ function resetSession() {
 /** Gắn store vào cầu nối. Gọi một lần trong App.tsx */
 export function connectSession(): () => void {
   if (!bridge) return () => {};
-  bridge.getStatus().then((net) => set({ net }));
-  const offStatus = bridge.onStatus((net) => set({ net }));
+  const onStatus = (net: NetStatus) => {
+    set({ net });
+    resumeAfterReload(net);
+  };
+  bridge.getStatus().then(onStatus);
+  const offStatus = bridge.onStatus(onStatus);
   const offMessage = bridge.onMessage(handleServerMessage);
   return () => {
     offStatus();
@@ -542,16 +544,13 @@ export function connectSession(): () => void {
   };
 }
 
-/* ================================================================== */
-/* Hành động gửi lên server                                            */
-/* ================================================================== */
-
 export async function login(username: string, password: string) {
   const res = await request<LoginData>(MSG.AUTH_LOGIN, { username, password });
   if (res.ok) {
+    sessionStorage.setItem(SID_KEY, res.data.session_id);
     set({ user: { user_id: res.data.user_id, username: res.data.username, elo: res.data.elo } });
     if (res.data.state === 'IN_GAME' || res.data.state === 'PLACING_SHIPS') {
-      // Nhận lại phiên đang mất kết nối giữa trận (mục 19): server gửi tiếp MATCH_SYNC,
+      // Phiên cũ đang dở trận: server gửi tiếp MATCH_SYNC,
       // applyMatchSync sẽ chuyển sang màn trận đấu.
       showToast('Đang quay lại trận đấu dang dở...', 'info');
     } else {
@@ -592,6 +591,17 @@ export async function challenge(player: LobbyPlayer) {
   }
   set({ outgoing: { challenge_id: res.data.challenge_id, to: player, at: Date.now() } });
   navigate('challenge-sent');
+}
+
+/** Tìm trận nhanh: mời người đang rảnh có ELO gần mình nhất */
+export async function challengeNearest() {
+  await refreshLobby();
+  const { user, lobby } = get();
+  if (!user) return;
+  const gap = (p: LobbyPlayer) => Math.abs(p.elo - user.elo);
+  const [nearest] = lobby.filter((p) => p.user_id !== user.user_id && p.state === 'ONLINE').sort((a, b) => gap(a) - gap(b));
+  if (nearest) await challenge(nearest);
+  else showToast('Chưa có đối thủ nào đang rảnh. Thử lại sau hoặc đấu với AI nhé!', 'info');
 }
 
 export async function cancelChallenge(to: Screen = 'players') {
@@ -680,7 +690,7 @@ export async function fetchHistory() {
 }
 
 export async function fetchLeaderboard() {
-  const res = await request<{ players: LeaderboardRow[]; me?: LeaderboardRow }>(MSG.LEADERBOARD_GET, { limit: 50 });
+  const res = await request<{ players: LeaderboardRow[]; me?: LeaderboardRow }>(MSG.LEADERBOARD_GET, { limit: 100 });
   if (res.ok) set({ leaderboard: { players: res.data.players ?? [], me: res.data.me ?? null } });
   else showToast(errorText(res.error.code, res.error.message));
 }

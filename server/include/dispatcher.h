@@ -1,5 +1,5 @@
 /*
- * dispatcher.h - Phân tích JSON và chuyển bản tin tới handler phù hợp.
+ * Đọc JSON và chuyển bản tin tới hàm xử lí (handler) phù hợp.
  */
 #ifndef DISPATCHER_H
 #define DISPATCHER_H

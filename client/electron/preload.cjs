@@ -1,8 +1,7 @@
 /**
- * preload.cjs - Cầu nối an toàn giữa React và Electron main.
- *
- * React chỉ thấy window.battleship với các hàm dưới đây,
- * không thấy socket, không thấy Node. Kiểu dữ liệu: src/renderer/net/bridge.ts
+ * Cầu nối an toàn giữa React và Electron.
+ * React chỉ gọi được các hàm trong window.battleship dưới đây,
+ * không truy cập được socket hay Node.
  */
 'use strict';
 

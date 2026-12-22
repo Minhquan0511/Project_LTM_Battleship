@@ -1,5 +1,5 @@
 /*
- * conn.c - Socket TCP không chặn + đóng gói / tách bản tin.
+ * Socket TCP không chặn, đóng gói và tách bản tin.
  */
 #include <errno.h>
 #include <fcntl.h>

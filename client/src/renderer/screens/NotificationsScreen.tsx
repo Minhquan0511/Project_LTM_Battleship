@@ -26,7 +26,7 @@ const NOTES: Note[] = [
   { id: 'surrender', mark: 'KẾT', tone: '#fff3cf', title: 'Đối thủ đã đầu hàng', text: 'BS2039 · Sóng Xanh đầu hàng. Bạn thắng trận đấu này.', time: '14:18', action: { label: 'Xem BS2039', to: 'history2' } },
 ];
 
-/** "30 · Trung tâm thông báo" */
+/** Màn Trung tâm thông báo */
 export function NotificationsScreen({ onNavigate }: { onNavigate: (s: Screen) => void }) {
   const [notes, setNotes] = useState(NOTES);
 

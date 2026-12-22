@@ -7,7 +7,7 @@ import { login } from '../net/session';
 import './LoginScreen.css';
 
 /**
- * "41 · Đăng nhập mặc định" và "08 · Đăng nhập" (trạng thái lỗi).
+ * Màn Đăng nhập.
  * Có máy chủ (server = true): gửi AUTH_LOGIN, server trả lỗi thì hiện lỗi.
  * Không có máy chủ (xem thiết kế): chấp nhận mọi tài khoản có tên và mật khẩu ≥ 6 ký tự.
  */
@@ -19,14 +19,13 @@ export function LoginScreen({
 }: {
   onSuccess: () => void;
   onRegister: () => void;
-  /** Khung 08: đã thử đăng nhập sai một lần */
+  /** Hiện sẵn trạng thái đăng nhập sai */
   initialError?: boolean;
   server?: boolean;
 }) {
   const [username, setUsername] = useState(initialError ? 'minhanh' : '');
   const [password, setPassword] = useState(initialError ? 'matkhau123' : '');
   const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(false);
   const [error, setError] = useState(initialError);
   /** Thông báo lỗi từ máy chủ (null = dùng câu trong thiết kế) */
   const [serverError, setServerError] = useState<string | null>(null);
@@ -120,36 +119,22 @@ export function LoginScreen({
         </div>
 
         <div className="login-card__slot">
-          {error ? (
+          {error && (
             <p id="login-error" className="login-card__error" role="alert">
               {serverError ?? 'Tên đăng nhập hoặc mật khẩu chưa đúng.'}
               <br />
               Vui lòng kiểm tra và thử lại.
             </p>
-          ) : (
-            <label className="login-card__remember">
-              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-              <span className="login-card__checkbox" aria-hidden="true">
-                {remember ? '✓' : ''}
-              </span>
-              Ghi nhớ đăng nhập trên thiết bị này
-            </label>
           )}
         </div>
 
-        <Button type="submit" variant="primary" width={472} height={50} radius={14} fontSize={15} style={{ paddingLeft: 6 }} disabled={busy}>
+        <Button type="submit" variant="primary" width={472} height={50} radius={14} fontSize={15} disabled={busy}>
           {busy ? 'Đang đăng nhập…' : 'Đăng nhập  →'}
         </Button>
 
         <button type="button" className="login-card__register" onClick={onRegister}>
           {'Chưa có tài khoản?  Đăng ký ngay'}
         </button>
-
-        <p className="login-card__hint">
-          Nếu tài khoản đang đăng nhập ở thiết bị khác,
-          <br />
-          hãy đăng xuất tại đó trước khi tiếp tục.
-        </p>
       </form>
     </div>
   );

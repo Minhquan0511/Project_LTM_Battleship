@@ -1,10 +1,8 @@
 /*
- * board.h - Bàn cờ 10x10 và đội tàu (LOGIC THUẦN, không dính tới socket).
+ * Bàn cờ 10x10 và đội tàu.
  *
- * Người làm: Đào Bảo Trâm (mục 9 - kiểm tra bố trí tàu)
- *
- * Toạ độ: row (hàng) và col (cột) đều từ 0 đến BOARD_SIZE - 1.
- * Một board_t là bàn cờ CỦA MỘT người chơi: chứa tàu của họ và
+ * Hàng (row) và cột (col) đều từ 0 đến BOARD_SIZE - 1.
+ * Một board_t là bàn cờ của một người chơi: chứa tàu của họ và
  * các phát bắn mà đối thủ đã bắn vào.
  */
 #ifndef BOARD_H
@@ -14,7 +12,7 @@
 #define FLEET_SIZE 5
 #define NO_SHIP (-1)
 
-/* Độ dài các tàu trong đội hình chuẩn: 5, 4, 3, 3, 2 (định nghĩa trong board.c) */
+/* Độ dài các tàu: 5, 4, 3, 3, 2 (định nghĩa trong board.c) */
 extern const int FLEET_LENGTHS[FLEET_SIZE];
 
 /* Trạng thái một ô trên bàn cờ, nhìn từ phía người bắn */

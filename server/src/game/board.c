@@ -1,14 +1,8 @@
 /*
- * board.c - Bàn cờ và kiểm tra bố trí tàu.
+ * Bàn cờ và kiểm tra bố trí tàu.
  *
- * Người làm: Đào Bảo Trâm (mục 9 - kiểm tra tính hợp lệ khi bố trí)
- *
- * Ý tưởng chính:
- *   - ship_at[r][c] cho biết ô (r, c) thuộc tàu nào (chỉ số 0..4) hoặc NO_SHIP.
- *     Nhờ mảng này, khi bắn chỉ cần tra một ô là biết trúng tàu nào, không phải
- *     duyệt lại cả đội tàu.
- *   - Kiểm tra bố trí trên một BÀN TẠM. Chỉ khi mọi tàu đều hợp lệ mới chép bàn
- *     tạm vào bàn thật, nên bố trí sai thì bàn thật không bị thay đổi.
+ * ship_at[r][c] cho biết ô (r, c) thuộc tàu nào, nên khi bắn chỉ cần tra
+ * một ô là biết trúng tàu nào.
  */
 #include <string.h>
 
@@ -34,9 +28,7 @@ int board_in_range(int row, int col)
 }
 
 /*
- * Kiểm tra đội hình có đúng 5, 4, 3, 3, 2 không, KHÔNG phụ thuộc thứ tự
- * client gửi lên (client có thể gửi 2, 3, 5, 4, 3 vẫn hợp lệ).
- *
+ * Kiểm tra đội hình có đúng 5, 4, 3, 3, 2 không, thứ tự nào cũng được.
  * Cách làm: đếm số tàu theo từng độ dài rồi so với đội hình chuẩn.
  *   count_need[len] = số tàu dài len cần có
  *   count_got[len]  = số tàu dài len client gửi
@@ -66,12 +58,12 @@ static int is_valid_fleet_lengths(const ship_t ships[FLEET_SIZE])
 
 place_result_t board_place_fleet(board_t *b, const ship_t ships[FLEET_SIZE])
 {
-    /* Bước 1: đúng số lượng và độ dài các tàu */
+    /* Kiểm tra số lượng và độ dài các tàu */
     if (!is_valid_fleet_lengths(ships)) {
         return PLACE_WRONG_FLEET;
     }
 
-    /* Bước 2 + 3: đặt thử từng tàu lên bàn tạm */
+    /* Đặt thử từng tàu lên bàn tạm, sai thì bàn thật không bị thay đổi */
     board_t temp;
     board_init(&temp);
 
@@ -100,7 +92,7 @@ place_result_t board_place_fleet(board_t *b, const ship_t ships[FLEET_SIZE])
         temp.ships[i].hits = 0;
     }
 
-    /* Bước 4: mọi tàu hợp lệ -> chép bàn tạm vào bàn thật */
+    /* Mọi tàu hợp lệ: chép bàn tạm vào bàn thật */
     temp.ships_left = FLEET_SIZE;
     *b = temp;
     return PLACE_OK;

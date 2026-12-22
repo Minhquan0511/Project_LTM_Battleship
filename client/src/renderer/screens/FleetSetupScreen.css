@@ -1,4 +1,4 @@
-/* "04 · Xếp hạm đội" */
+/* Màn Xếp hạm đội */
 .setup__head,
 .battle__head {
   display: flex;
@@ -11,10 +11,10 @@
   width: 522px;
   height: 52px;
   margin: 45px 0 0;
-  padding: 0 0 0 18px;
+  padding: 0 24px;
   list-style: none;
-  display: grid;
-  grid-template-columns: 157px 186px auto; /* chữ tại x 18 · 175 · 361 */
+  display: flex;
+  justify-content: space-between;
   align-items: center;
   background: var(--color-surface);
   border: 2px solid var(--color-line);
@@ -35,10 +35,10 @@
   grid-template-columns: 824px 496px;
   column-gap: 24px;
   align-items: start;
-  margin-top: 24.54px; /* y 142 */
+  margin-top: 24.54px; /* y = 142 theo Figma */
 }
 
-/* ---- Thẻ lưới ---- */
+/* Thẻ lưới */
 .setup-board {
   height: 664px;
   display: flex;
@@ -63,7 +63,6 @@
   width: 161px;
   height: 30px;
   margin-top: 3px;
-  padding-left: 14px;
   background: var(--color-mint-chip);
   border-radius: 15px;
   font-size: 12px;
@@ -71,13 +70,27 @@
 }
 
 .setup-board__desc {
-  margin-top: 4.55px; /* y 61 */
+  margin-top: 4.55px; /* y = 61 theo Figma */
   font-size: 13px;
 }
 
 /* Lưới 400 × 400 tại x 232 · y 123 trong thẻ */
 .setup-board__grid {
+  position: relative;
   margin: 44.27px 0 0 210px;
+}
+
+/* Kéo thả tàu */
+.setup-board__ghost {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.setup.is-dragging {
+  cursor: grabbing;
+  user-select: none;
 }
 
 .setup-board__tip {
@@ -95,10 +108,10 @@
   display: flex;
   justify-content: center;
   gap: 16px;
-  margin-top: 26.63px; /* y 590 */
+  margin-top: 26.63px; /* y = 590 theo Figma */
 }
 
-/* ---- Danh sách hạm đội ---- */
+/* Danh sách hạm đội */
 .setup__side {
   display: flex;
   flex-direction: column;
@@ -123,13 +136,13 @@
 }
 
 .fleet-list__sub {
-  margin-top: 2.35px; /* y 62 */
+  margin-top: 2.35px; /* y = 62 theo Figma */
   font-size: 13px;
 }
 
 .fleet-list__items {
   list-style: none;
-  margin: 23.27px 0 0; /* y 103 */
+  margin: 23.27px 0 0; /* y = 103 theo Figma */
   padding: 0 0 0 18px;
   display: flex;
   flex-direction: column;
@@ -180,7 +193,7 @@
   color: var(--color-teal-ink);
 }
 
-/* ---- Xác nhận sẵn sàng ---- */
+/* Xác nhận sẵn sàng */
 .ready-card {
   height: 176px;
   display: flex;
@@ -197,16 +210,16 @@
 }
 
 .ready-card__text {
-  margin-top: 7.15px; /* y 60 */
+  margin-top: 7.15px; /* y = 60 theo Figma */
   font-size: 14px;
   color: #807141;
 }
 
 .ready-card .btn {
-  margin-top: 20.9px; /* y 100 */
+  margin-top: 20.9px; /* y = 100 theo Figma */
 }
 
-/* ---- Khung 23: tàu chồng lên nhau ---- */
+/* Báo tàu chồng lên nhau */
 .board__clash {
   position: absolute;
   background: #ffd8cc;
@@ -225,7 +238,7 @@
 .ready-card__blocked {
   width: 448px;
   height: 48px;
-  margin-top: 20.9px; /* y 100 */
+  margin-top: 20.9px; /* y = 100 theo Figma */
   background: #eaf1f5;
   border: 2px solid #c5d8e2;
   border-radius: 13px;
@@ -234,7 +247,7 @@
   color: #8aa0ad;
 }
 
-/* ---- Phiên bản 2 (khung 36, 37, 38, 60) ---- */
+/* Kiểu mới của màn xếp tàu */
 .board__pending {
   position: absolute;
   background: #b7ebed;
@@ -259,7 +272,7 @@
 .ready-card__wait {
   width: 448px;
   height: 48px;
-  margin-top: 20.9px; /* y 100 */
+  margin-top: 20.9px; /* y = 100 theo Figma */
   background: #e5eff4;
   border: 2px solid var(--color-ink);
   border-radius: 13px;

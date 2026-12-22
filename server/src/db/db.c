@@ -1,8 +1,6 @@
 /*
- * db.c - Mở SQLite và tạo bảng từ sql/schema.sql.
- *
- * Lưu ý: mọi lệnh SQLite chạy ngay trong luồng select(), nên mỗi truy vấn
- * phải ngắn. Với số người chơi của bài tập lớn thì không vấn đề gì.
+ * Mở SQLite và tạo bảng từ sql/schema.sql.
+ * Câu lệnh SQLite chạy ngay trong vòng select() nên mỗi truy vấn phải ngắn.
  */
 #include <stdio.h>
 #include <stdlib.h>

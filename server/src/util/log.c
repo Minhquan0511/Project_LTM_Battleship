@@ -1,5 +1,5 @@
 /*
- * log.c - Ghi log ra file server.log và stderr.
+ * Ghi log ra file (log_file trong server.conf), không in ra terminal.
  */
 #include <stdio.h>
 #include <stdarg.h>
@@ -22,9 +22,10 @@ static const char *level_name(log_level_t level)
 void log_init(const char *path)
 {
     g_log_file = fopen(path, "a");
-    if (g_log_file == NULL) {
-        fprintf(stderr, "Khong mo duoc file log %s, chi in ra man hinh\n", path);
-    }
+    if (g_log_file == NULL)
+        fprintf(stderr, "Khong mo duoc file log %s, log se in ra man hinh\n", path);
+    else
+        fprintf(stderr, "Log ghi vao file %s\n", path);
 }
 
 void log_close(void)
@@ -35,36 +36,24 @@ void log_close(void)
     }
 }
 
-/* In một dòng log ra stream (dùng chung cho file và stderr) */
-static void write_line(FILE *out, const char *time_str, log_level_t level,
-                       int conn_id, int user_id, const char *msg_type,
-                       const char *fmt, va_list args)
+void log_write(log_level_t level, int conn_id, int user_id,
+               const char *msg_type, const char *fmt, ...)
 {
+    FILE *out = g_log_file != NULL ? g_log_file : stderr;
+    char time_str[32];
+    time_t now = time(NULL);
+    strftime(time_str, sizeof(time_str), "%Y-%m-%d %H:%M:%S", localtime(&now));
+
     fprintf(out, "%s | %-7s | conn=", time_str, level_name(level));
     if (conn_id >= 0) fprintf(out, "%d", conn_id); else fputc('-', out);
     fputs(" | user=", out);
     if (user_id >= 0) fprintf(out, "%d", user_id); else fputc('-', out);
     fprintf(out, " | type=%s | ", msg_type != NULL ? msg_type : "-");
-    vfprintf(out, fmt, args);
-    fputc('\n', out);
-    fflush(out);
-}
-
-void log_write(log_level_t level, int conn_id, int user_id,
-               const char *msg_type, const char *fmt, ...)
-{
-    char time_str[32];
-    time_t now = time(NULL);
-    strftime(time_str, sizeof(time_str), "%Y-%m-%d %H:%M:%S", localtime(&now));
 
     va_list args;
     va_start(args, fmt);
-    write_line(stderr, time_str, level, conn_id, user_id, msg_type, fmt, args);
+    vfprintf(out, fmt, args);
     va_end(args);
-
-    if (g_log_file != NULL) {
-        va_start(args, fmt);
-        write_line(g_log_file, time_str, level, conn_id, user_id, msg_type, fmt, args);
-        va_end(args);
-    }
+    fputc('\n', out);
+    fflush(out);
 }

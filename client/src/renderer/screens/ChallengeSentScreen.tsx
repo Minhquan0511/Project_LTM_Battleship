@@ -19,7 +19,7 @@ const sentText = (ms: number) => {
 };
 
 /**
- * "26 · Thách đấu đã gửi".
+ * Màn Thách đấu đã gửi.
  * Xem thiết kế: Kraken nhận lời sau 8 giây (giả lập).
  * Dữ liệu thật: chờ server gửi MATCH_START (được nhận) hoặc CHALLENGE_CANCELLED (bị từ chối).
  */
@@ -39,6 +39,8 @@ export function ChallengeSentScreen({ onNavigate, live = false }: { onNavigate: 
       window.clearTimeout(t2);
     };
   }, [onNavigate, live]);
+
+  if (live && !outgoing) return null;
 
   return (
     <div className="canvas">

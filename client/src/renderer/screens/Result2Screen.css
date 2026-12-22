@@ -1,4 +1,4 @@
-/* Màn kết quả phiên bản 2 (khung 39, 56, 64, 68) */
+/* Màn kết quả trận mới */
 .r2 {
   font-weight: 800;
 }
@@ -40,7 +40,9 @@
 }
 
 .r2__mode {
-  padding: 8px 0 0 41px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: #e8f5fa;
   border-radius: 14px;
   font-size: 10px;
@@ -113,6 +115,9 @@
 }
 
 .r2__elo-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: var(--color-surface);
   border: 2px solid #e7d28a;
   border-radius: 14px;
@@ -124,7 +129,6 @@
   box-shadow: var(--shadow-pop);
   font-size: 16px;
   font-weight: 800;
-  text-align: left;
   white-space: nowrap;
 }
 

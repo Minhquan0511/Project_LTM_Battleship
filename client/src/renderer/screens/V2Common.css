@@ -1,4 +1,4 @@
-/* Khối dùng chung cho các màn phiên bản 2 (khung 24–68) */
+/* Kiểu dùng chung cho các màn mới */
 .v2-box {
   position: absolute;
   overflow: hidden;
@@ -25,8 +25,9 @@
 }
 
 .v2-vs {
-  display: block;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: #ffd85a;
   border: 2px solid var(--color-ink);
 }

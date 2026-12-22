@@ -1,13 +1,9 @@
 /**
- * mock-flow-test.cjs - Kiểm thử cả luồng chơi qua TCP (không cần giao diện).
+ * Kiểm thử cả luồng chơi qua TCP, không cần giao diện: đăng kí, thách đấu, xếp tàu,
+ * bắn hết trận, xem lịch sử, xếp hạng, mất kết nối rồi vào lại, đầu hàng.
  *
- * Chạy với mock server:   npm run mock   (cửa sổ khác)   rồi   npm run test:mock
- * Khi server C cài đặt xong, chạy bài này với server C để kiểm tra đúng giao thức:
- *   BATTLESHIP_PORT=5500 npm run test:mock
- *
- * Các bước: đăng kí 2 người -> thách đấu -> từ chối -> thách lại -> chấp nhận ->
- * xếp tàu (thử cả bố trí sai) -> bắn đến hết trận -> lịch sử, replay, xếp hạng ->
- * mất kết nối giữa trận AI rồi AUTH_RESUME -> đầu hàng.
+ * Chạy npm run mock ở một cửa sổ, rồi npm run test:mock ở cửa sổ khác.
+ * Chạy với server C:  BATTLESHIP_PORT=5500 npm run test:mock
  */
 'use strict';
 
@@ -115,7 +111,7 @@ async function main() {
   await b.request('AUTH_REGISTER', { username: ub, password: '123456', confirm_password: '123456' });
   r = await a.request('AUTH_LOGIN', { username: ua, password: 'sai' });
   check('sai mat khau -> INVALID_CREDENTIALS', r.error?.code === 'INVALID_CREDENTIALS', r);
-  const la = await a.request('AUTH_LOGIN', { username: ua, password: '123456' });
+  let la = await a.request('AUTH_LOGIN', { username: ua, password: '123456' });
   check('dang nhap A co session_id', la.ok && la.data.session_id, la);
   const lb = await b.request('AUTH_LOGIN', { username: ub, password: '123456' });
   if (!la.ok || !lb.ok) {
@@ -126,7 +122,12 @@ async function main() {
   const c2 = new TestClient('A2');
   await c2.connect();
   r = await c2.request('AUTH_LOGIN', { username: ua, password: '123456' });
-  check('dang nhap lan 2 -> ALREADY_LOGGED_IN', r.error?.code === 'ALREADY_LOGGED_IN', r);
+  check('dang nhap o thiet bi moi -> vao luon', r.ok && r.data.user_id === idA, r);
+  await a.waitEvent('SESSION_KICKED');
+  r = await a.request('AUTH_RESUME', { session_id: la.data.session_id });
+  check('thiet bi cu khong gianh lai duoc phien', r.error?.code === 'INVALID_SESSION', r);
+  la = await a.request('AUTH_LOGIN', { username: ua, password: '123456' });
+  await c2.waitEvent('SESSION_KICKED');
   c2.close();
 
   console.log('Sanh va thach dau');

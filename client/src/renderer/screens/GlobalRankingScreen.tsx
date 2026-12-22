@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { icons } from '../assets';
 import { fetchLeaderboard, useSession } from '../net/session';
 import type { Screen } from '../screenIds';
@@ -29,9 +29,10 @@ const PODIUM = [
 
 type RankRow = (typeof RANKS)[number];
 
-/** "52 · Bảng xếp hạng toàn cầu" (toạ độ Figma tính từ khung, nội dung bắt đầu y 88) */
+/** Màn Bảng xếp hạng toàn cầu (toạ độ Figma tính từ khung, nội dung bắt đầu y = 88) */
 export function GlobalRankingScreen({ onNavigate, live = false }: { onNavigate: (s: Screen) => void; live?: boolean }) {
   const [query, setQuery] = useState('');
+  const [page, setPage] = useState(0);
   const user = useSession((s) => s.user);
   const board = useSession((s) => s.leaderboard);
   useEffect(() => {
@@ -44,25 +45,20 @@ export function GlobalRankingScreen({ onNavigate, live = false }: { onNavigate: 
     : RANKS;
   const meRow: RankRow = real
     ? (() => {
-        const m = board?.me ?? ranks.find((r) => r.name === user.username);
-        if (m && 'username' in m)
-          return { rank: m.rank ?? 0, name: `${m.username} · Bạn`, elo: m.elo, total: m.wins + m.losses, wins: m.wins, losses: m.losses };
-        if (m) return { ...m, name: `${m.name} · Bạn` };
-        return { rank: 0, name: `${user.username} · Bạn`, elo: user.elo, total: 0, wins: 0, losses: 0 };
+        const { rank = 0, elo, wins, losses } = board?.me ?? { elo: user.elo, wins: 0, losses: 0 };
+        return { rank, name: `${user.username} · Bạn`, elo, total: wins + losses, wins, losses };
       })()
     : ME;
   const podium = real
     ? [1, 0, 2].map((idx, i) => {
         const r = ranks[idx];
-        return { ...PODIUM[i], rank: idx + 1, name: r?.name ?? '—', elo: r?.elo ?? 0 };
+        return { ...PODIUM[i], rank: r?.rank ?? idx + 1, name: r?.name ?? 'Chưa có', elo: r?.elo ?? 0 };
       })
     : PODIUM;
   const myRankText = `#${meRow.rank || '—'}  ·  ${meRow.elo} ELO`;
   // Khung bảng đủ chỗ cho 6 hàng, hàng cuối dành cho bạn
-  const rows = useMemo(
-    () => ranks.filter((r) => r.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 6),
-    [ranks, query],
-  );
+  const found = ranks.filter((r) => r.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const rows = found.slice(page * 6, page * 6 + 6);
 
   return (
     <div className="canvas">
@@ -75,17 +71,17 @@ export function GlobalRankingScreen({ onNavigate, live = false }: { onNavigate: 
       <p className="abs" style={{ ...at(48, 100), ...type(15, 20, false, 400), color: '#4d6d80' }}>
         Bảng xếp hạng toàn cầu · Cùng chinh phục đại dương!
       </p>
-      <button type="button" className="v2-box" style={at(1152, 44, 240, 68, { background: '#ddf6f2', textAlign: 'left' })} onClick={() => onNavigate('profile2')}>
-        <span className="abs" style={{ ...at(16, 8), ...type(11, 15) }}>
+      <button type="button" className="v2-box" style={at(1152, 44, 240, 68, { background: '#ddf6f2' })} onClick={() => onNavigate('profile2')}>
+        <span className="abs" style={{ ...at(0, 8, 236), ...type(11, 15) }}>
           HẠNG CỦA BẠN
         </span>
-        <span className="abs" style={{ ...at(16, 26), ...type(22, 30, true), whiteSpace: 'pre' }}>
+        <span className="abs" style={{ ...at(0, 24, 236), ...type(22, 30, true), whiteSpace: 'pre' }}>
           {real ? myRankText : '#42  ·  1259 ELO'}
         </span>
       </button>
 
       {podium.map((p, i) => (
-        <section key={p.rank} className="v2-box" style={at(48 + i * 456, 146, 432, 160, { background: p.tone })}>
+        <section key={i} className="v2-box" style={at(48 + i * 456, 146, 432, 160, { background: p.tone })}>
           <span className="v2-box" style={at(18, 26, 90, 90, { background: p.medal })}>
             <img src={icons[p.icon]} width={50} height={50} alt="" style={at(18, 11)} />
             <span className="abs v2-center" style={{ ...at(18, 60, 50), ...type(14, 19) }}>
@@ -99,7 +95,7 @@ export function GlobalRankingScreen({ onNavigate, live = false }: { onNavigate: 
             {p.name}
           </span>
           <span className="abs" style={{ ...at(128, 86), ...type(23, 31, true) }}>
-            {p.elo} ELO
+            {p.elo ? `${p.elo} ELO` : '—'}
           </span>
         </section>
       ))}
@@ -110,7 +106,7 @@ export function GlobalRankingScreen({ onNavigate, live = false }: { onNavigate: 
         </h2>
         <label className="v2-search" style={at(936, 12, 382, 42)}>
           <img src={icons.search} width={20} height={20} alt="" style={at(10, 9)} />
-          <input placeholder="Tìm người chơi..." value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Tìm người chơi" style={type(15, 20, false, 400)} />
+          <input placeholder="Tìm người chơi..." value={query} onChange={(e) => (setQuery(e.target.value), setPage(0))} aria-label="Tìm người chơi" style={type(15, 20, false, 400)} />
         </label>
         <div className="v2-row" style={at(14, 68, 1312, 40, { background: '#f0faff', borderRadius: 10, color: '#4d6d80' })}>
           {HEAD.map((h, i) => (
@@ -122,7 +118,7 @@ export function GlobalRankingScreen({ onNavigate, live = false }: { onNavigate: 
         {/* Bạn đã nằm trong bảng thì tô sáng hàng đó, không lặp thêm hàng cuối */}
         {(real && rows.some((r) => `${r.name} · Bạn` === meRow.name) ? rows : [...rows, meRow]).map((r, i) => {
           const me = r === meRow || (real && `${r.name} · Bạn` === meRow.name);
-          const cells = [r.rank, r.name, r.elo, r.total, r.wins, r.losses, rate(r.wins, r.total)];
+          const cells = [r.rank || '—', r.name, r.elo, r.total, r.wins, r.losses, rate(r.wins, r.total)];
           return (
             <div
               key={r.name}
@@ -140,13 +136,13 @@ export function GlobalRankingScreen({ onNavigate, live = false }: { onNavigate: 
         <p className="abs" style={{ ...at(22, 441), ...type(14, 19), color: '#4d6d80', whiteSpace: 'pre' }}>
           {real ? `Hạng hiện tại của bạn: ${myRankText}` : 'Hạng hiện tại của bạn: #42  ·  1259 ELO'}
         </p>
-        <button type="button" className="v2-btn" style={at(1048, 430, 84, 40, { ...type(15, 20), borderRadius: 12 })} disabled>
+        <button type="button" className="v2-btn" style={at(1048, 430, 84, 40, { ...type(15, 20), borderRadius: 12 })} disabled={page === 0} onClick={() => setPage(page - 1)}>
           Trước
         </button>
         <button type="button" className="v2-btn is-primary" style={at(1144, 430, 64, 40, { ...type(15, 20), borderRadius: 12 })} aria-current="page">
-          1
+          {page + 1}
         </button>
-        <button type="button" className="v2-btn" style={at(1220, 430, 98, 40, { ...type(15, 20), borderRadius: 12 })} disabled>
+        <button type="button" className="v2-btn" style={at(1220, 430, 98, 40, { ...type(15, 20), borderRadius: 12 })} disabled={(page + 1) * 6 >= found.length} onClick={() => setPage(page + 1)}>
           Sau
         </button>
       </section>

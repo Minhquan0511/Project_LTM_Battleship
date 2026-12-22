@@ -100,7 +100,7 @@ export function randomFleet(): Fleet {
   }
 }
 
-/** Bố cục đúng như khung "04 · Xếp hạm đội" trong Figma. */
+/** Cách xếp tàu mẫu theo thiết kế Figma */
 export const DESIGN_FLEET: Fleet = {
   carrier: { id: 'carrier', col: 1, row: 1, orientation: 'h' },
   battleship: { id: 'battleship', col: 7, row: 3, orientation: 'v' },

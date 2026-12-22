@@ -1,4 +1,4 @@
-/* "13 · Chọn độ khó AI" – nội dung thẻ canh giữa */
+/* Màn Chọn độ khó AI, nội dung thẻ canh giữa */
 .ai-level {
   display: flex;
   flex-direction: column;
@@ -38,7 +38,7 @@
 .ai-level__badge {
   width: 102px;
   height: 102px;
-  margin-top: 29px; /* y 76 */
+  margin-top: 29px; /* y = 76 theo Figma */
   padding: 16px 0 0 17px;
   background: var(--color-surface);
   border: 2px solid var(--color-ink);
@@ -47,7 +47,7 @@
 }
 
 .ai-level__stars {
-  margin-top: 18px; /* y 196 */
+  margin-top: 18px; /* y = 196 theo Figma */
   font-size: 21px;
   font-weight: 800;
   line-height: normal;
@@ -55,19 +55,19 @@
 }
 
 .ai-level__name {
-  margin-top: 5.36px; /* y 230 */
+  margin-top: 5.36px; /* y = 230 theo Figma */
   font-size: 32px;
 }
 
 .ai-level__level {
-  margin-top: 0.74px; /* y 282 */
+  margin-top: 0.74px; /* y = 282 theo Figma */
   font-size: 11px;
   font-weight: 800;
   color: #5e7e93;
 }
 
 .ai-level__desc {
-  margin-top: 24px; /* y 321 */
+  margin-top: 24px; /* y = 321 theo Figma */
   font-size: 15px;
   font-weight: 800;
   color: #5e7e93;

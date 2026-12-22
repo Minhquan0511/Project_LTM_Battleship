@@ -1,7 +1,6 @@
 /*
- * config.c - Đọc server.conf.
- *
- * Định dạng: mỗi dòng "key = value", dòng bắt đầu bằng '#' là chú thích.
+ * Đọc server.conf.
+ * Mỗi dòng có dạng "key = value", dòng bắt đầu bằng '#' là chú thích.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -38,7 +37,7 @@ static void set_defaults(server_config_t *cfg)
     cfg->turn_time_sec = 30;
     cfg->max_turn_timeouts = 3;
     cfg->reconnect_wait_sec = 60;
-    cfg->ping_timeout_sec = 0; /* 0 = tắt kiểm tra (bật khi đã cài timers.c) */
+    cfg->ping_timeout_sec = 0; /* 0 = tắt kiểm tra */
 }
 
 /* Gán một cặp key/value vào cấu hình. Key lạ thì bỏ qua và cảnh báo. */

@@ -1,6 +1,6 @@
 import { icons } from '../assets';
 
-export type PlayerStatus = 'ready' | 'playing' | 'placing';
+export type PlayerStatus = 'ready' | 'waiting' | 'playing' | 'placing';
 
 export interface OnlinePlayer {
   name: string;
@@ -10,7 +10,7 @@ export interface OnlinePlayer {
   icon: string;
 }
 
-/** Danh sách thuyền trưởng trực tuyến trong khung "10 · Người chơi trực tuyến" */
+/** Danh sách người chơi trực tuyến mẫu */
 export const ONLINE_PLAYERS: OnlinePlayer[] = [
   { name: 'Kraken', elo: 1315, status: 'ready', badge: '#def6f3', icon: icons.fleetCrown },
   { name: 'Cánh Buồm', elo: 1260, status: 'ready', badge: '#fff1ce', icon: icons.fleetStar },

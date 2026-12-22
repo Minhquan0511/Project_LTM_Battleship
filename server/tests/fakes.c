@@ -1,17 +1,7 @@
 /*
- * fakes.c - Bản GIẢ của các hàm thuộc phần Quân, CHỈ dùng cho tests/test_match.c.
- *
- * Phần của Trâm (match.c, match_repo.c, AUTH_RESUME...) gọi tới:
- *   - session_find_by_user / session_find_by_id / session_destroy  (session.c)
- *   - reply_ok / reply_error / reply_event                          (reply.c)
- *   - log_write                                                     (log.c)
- *   - elo_update                                                    (elo.c)
- * Các hàm đó của Quân hiện còn TODO, nên ở đây viết bản đơn giản để test được.
- *
- * Khác với bản thật: reply_* KHÔNG gửi qua socket mà lưu lại vào hộp thư của
- * từng client giả (fake_inbox), để test đọc xem server đã gửi gì.
- *
- * Khi Quân cài xong phần thật, file này vẫn giữ nguyên cho bài test.
+ * Bản giả của session, reply, log và elo, chỉ dùng cho tests/test_match.c.
+ * Các hàm reply_* không gửi qua socket mà lưu vào hộp thư của từng client giả,
+ * để test đọc xem server đã gửi gì.
  */
 #include <math.h>
 #include <stdarg.h>
@@ -23,8 +13,6 @@
 #include "reply.h"
 #include "log.h"
 #include "util.h"
-
-/* ---------- Hộp thư của client giả ---------- */
 
 static fake_client_t *g_clients[FAKE_MAX_CLIENTS];
 static int g_client_count = 0;
@@ -83,7 +71,7 @@ void fake_clear(fake_client_t *fc)
     fc->count = 0;
 }
 
-/* ---------- reply.c giả ---------- */
+/* Các hàm reply_* giả: lưu bản tin vào hộp thư */
 
 static cJSON *envelope(const char *type, int req_id)
 {
@@ -129,7 +117,7 @@ void reply_not_implemented(client_t *c, const char *type, int req_id)
     reply_error(c, type, req_id, "NOT_IMPLEMENTED", "");
 }
 
-/* ---------- session.c giả ---------- */
+/* Phiên giả, lưu trong mảng g_sessions */
 
 static session_t g_sessions[FAKE_MAX_CLIENTS];
 static int g_session_used[FAKE_MAX_CLIENTS];
@@ -196,7 +184,9 @@ void session_destroy(session_t *s)
     g_session_used[s - g_sessions] = 0;
 }
 
-/* ---------- log.c giả: in ra khi chạy với FAKE_LOG=1 ---------- */
+void session_on_disconnect(client_t *c) { (void)c; }
+
+/* Log giả: chỉ in ra khi chạy với FAKE_LOG=1 */
 
 void log_init(const char *path) { (void)path; }
 void log_close(void) {}
@@ -212,7 +202,7 @@ void log_write(log_level_t level, int conn_id, int user_id, const char *msg_type
     va_end(args);
 }
 
-/* ---------- elo.c giả: đúng công thức trong mô tả mục 14 ---------- */
+/* Tính ELO, cùng công thức với elo.c */
 
 void elo_update(int winner_elo, int loser_elo, int k, int *winner_delta, int *loser_delta)
 {

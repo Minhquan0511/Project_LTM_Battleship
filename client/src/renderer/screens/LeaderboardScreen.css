@@ -1,4 +1,4 @@
-/* "07 · Bảng xếp hạng" */
+/* Màn Bảng xếp hạng */
 .lb__head {
   display: flex;
   justify-content: space-between;
@@ -24,7 +24,7 @@
 }
 
 .lb__season-left {
-  margin-top: 6px; /* y 31 */
+  margin-top: 6px; /* y = 31 theo Figma */
   font-size: 15px;
 }
 
@@ -33,10 +33,10 @@
   grid-template-columns: 936px 380px;
   column-gap: 28px;
   align-items: start;
-  margin-top: 24.54px; /* y 142 */
+  margin-top: 24.54px; /* y = 142 theo Figma */
 }
 
-/* ---- Phạm vi xếp hạng ---- */
+/* Phạm vi xếp hạng */
 .lb__scopes {
   height: 54px;
   display: flex;
@@ -82,10 +82,10 @@
   white-space: pre;
 }
 
-/* ---- Bục vinh quang: đáy thẳng hàng tại y 424 ---- */
+/* Bục vinh quang: đáy thẳng hàng tại y 424 */
 .podium {
   height: 204px;
-  margin: 24px 0 0; /* y 220 */
+  margin: 24px 0 0; /* y = 220 theo Figma */
   padding: 0;
   list-style: none;
   display: flex;
@@ -127,18 +127,18 @@
 }
 
 .podium__name {
-  margin-top: 11px; /* y 86 */
+  margin-top: 11px; /* y = 86 theo Figma */
   font-size: 23px;
 }
 
 .podium__points {
-  margin-top: 3.15px; /* y 126 */
+  margin-top: 3.15px; /* y = 126 theo Figma */
   font-size: 15px;
   font-weight: 800;
   color: #5e7c8e;
 }
 
-/* ---- Bảng thuyền trưởng: 936 × 358, y 448 ---- */
+/* Bảng thuyền trưởng: 936 × 358, y 448 */
 .ranking {
   width: 936px;
   height: 358px;
@@ -235,7 +235,7 @@
   color: var(--color-teal-ink);
 }
 
-/* ---- Cột phải ---- */
+/* Cột phải */
 .lb__side {
   display: flex;
   flex-direction: column;
@@ -254,25 +254,25 @@
 }
 
 .season-reward__title {
-  margin-top: 19px; /* y 106 */
+  margin-top: 19px; /* y = 106 theo Figma */
   font-size: 27px;
 }
 
 .season-reward__text {
-  margin-top: 2.75px; /* y 152 */
+  margin-top: 2.75px; /* y = 152 theo Figma */
   font-size: 14px;
   font-weight: 800;
   color: #8d793a;
 }
 
 .season-reward__text--second {
-  margin-top: 5.9px; /* y 177 */
+  margin-top: 5.9px; /* y = 177 theo Figma */
 }
 
 .season-reward__pill {
   width: 214px;
   height: 32px;
-  margin-top: 18.9px; /* y 215 */
+  margin-top: 18.9px; /* y = 215 theo Figma */
   display: grid;
   place-items: center;
   background: var(--color-surface);
@@ -303,7 +303,7 @@
   display: flex;
   align-items: flex-start;
   gap: 16px;
-  margin-top: 17.35px; /* y 75 */
+  margin-top: 17.35px; /* y = 75 theo Figma */
 }
 
 .journey__badge {
@@ -318,7 +318,7 @@
 .journey__id {
   display: flex;
   flex-direction: column;
-  margin-top: 3px; /* y 78 */
+  margin-top: 3px; /* y = 78 theo Figma */
 }
 
 .journey__name {
@@ -326,14 +326,14 @@
 }
 
 .journey__rank {
-  margin-top: 0.15px; /* y 115 */
+  margin-top: 0.15px; /* y = 115 theo Figma */
   font-size: 13px;
 }
 
 .journey__divider {
   width: 332px;
   height: 1px;
-  margin: 25px 0 0; /* y 166 */
+  margin: 25px 0 0; /* y = 166 theo Figma */
   border: 0;
   background: #dbebf0;
 }
@@ -343,12 +343,12 @@
   display: grid;
   grid-template-columns: 213px auto; /* giá trị tại x 235 */
   align-items: start;
-  margin-top: 16px; /* y 183 */
+  margin-top: 16px; /* y = 183 theo Figma */
   font-size: 13px;
 }
 
 .journey__score > .muted {
-  margin-top: 3px; /* y 186 */
+  margin-top: 3px; /* y = 186 theo Figma */
 }
 
 .journey__score-value {
@@ -360,7 +360,7 @@
 .journey__bar {
   width: 332px;
   height: 13px;
-  margin-top: 13.54px; /* y 218 */
+  margin-top: 13.54px; /* y = 218 theo Figma */
   background: #e3f1f7;
   border-radius: 7px;
 }
@@ -373,10 +373,10 @@
 }
 
 .journey__hint {
-  margin-top: 13px; /* y 244 */
+  margin-top: 13px; /* y = 244 theo Figma */
   font-size: 13px;
 }
 
 .journey__cta {
-  margin-top: 31.27px; /* y 293 */
+  margin-top: 31.27px; /* y = 293 theo Figma */
 }

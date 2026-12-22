@@ -8,11 +8,12 @@ import './V2Common.css';
 
 const center = (top: number, size: number, lh: number, display = false) => ({ ...at(0, top, 1440), ...type(size, lh, display), textAlign: 'center' as const });
 
-/** "25 · Đã tìm thấy đối thủ" - dữ liệu thật lấy từ MATCH_START */
+/** Màn Đã tìm thấy đối thủ, dữ liệu thật lấy từ MATCH_START */
 export function MatchFoundScreen({ onNavigate, live = false }: { onNavigate: (s: Screen) => void; live?: boolean }) {
   const user = useSession((s) => s.user);
   const match = useSession((s) => s.match);
   const real = live && user && match;
+  if (live && !real) return null;
   const players = real
     ? [
         { name: user.username, elo: user.elo, x: 64, tone: '#ffffff' },
@@ -51,7 +52,7 @@ export function MatchFoundScreen({ onNavigate, live = false }: { onNavigate: (s:
             </span>
           </div>
         ))}
-        <span className="v2-vs" style={at(521, 104, 170, 134, { borderRadius: 40, ...type(64, 70, true), paddingTop: 20 })}>
+        <span className="v2-vs" style={at(521, 104, 170, 134, { borderRadius: 40, ...type(64, 70, true) })}>
           VS
         </span>
       </section>

@@ -14,7 +14,7 @@ const TILES = [
   { value: STATS.winRate, label: 'Tỉ lệ thắng', tone: '#fff1ce' },
 ];
 
-/** "14 · Hồ sơ cá nhân" */
+/** Màn Hồ sơ cá nhân */
 export function ProfileScreen({ onNavigate }: { onNavigate: (s: Screen) => void }) {
   const [displayName, setDisplayName] = useState('Minh Anh');
   const [saved, setSaved] = useState('Minh Anh');

@@ -1,4 +1,5 @@
 import { useSession } from '../net/session';
+import { usePrefs } from '../prefs';
 import './NetToast.css';
 
 /**
@@ -11,8 +12,10 @@ export function NetToast() {
   const hasServer = useSession((s) => s.hasServer);
   const inBattle = useSession((s) => !!s.match?.started && !s.match.result);
 
+  const notify = usePrefs((p) => p.connection);
+
   // Trong trận đã có lớp phủ "Mất kết nối" riêng
-  const showBanner = hasServer && net.state !== 'connected' && !inBattle;
+  const showBanner = notify && hasServer && net.state !== 'connected' && !inBattle;
 
   return (
     <>

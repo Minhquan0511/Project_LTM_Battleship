@@ -37,7 +37,7 @@ int main(void)
     session_on_disconnect(&b);
     assert(session_find_by_user(id) == NULL);
 
-    /* xếp hạng */
+    /* Xếp hạng: chỉ có một người nên đứng hạng 1 */
     cJSON *arr = cJSON_CreateArray();
     assert(user_repo_ranked(id, 1, arr) == 0 && cJSON_GetArraySize(arr) == 1);
     assert(cJSON_GetObjectItem(cJSON_GetArrayItem(arr, 0), "rank")->valueint == 1);

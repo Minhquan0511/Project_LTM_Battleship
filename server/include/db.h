@@ -1,5 +1,5 @@
 /*
- * db.h - Kết nối SQLite và các hàm truy vấn.
+ * Kết nối SQLite và các hàm truy vấn.
  */
 #ifndef DB_H
 #define DB_H
@@ -13,7 +13,7 @@ int db_init(const char *db_file, const char *schema_file);
 void db_close(void);
 sqlite3 *db_get(void);
 
-/* ---------- db/user_repo.c (Quân) ---------- */
+/* Các hàm về tài khoản, viết trong db/user_repo.c */
 typedef struct {
     int user_id;
     char username[32];
@@ -31,7 +31,7 @@ int user_repo_create(const char *username, const char *password_hash,
  * user_id = 0: top `limit` người; user_id > 0: chỉ người đó. Trả 0 hoặc -1 nếu lỗi. */
 int user_repo_ranked(int user_id, int limit, cJSON *arr);
 
-/* ---------- db/match_repo.c (Trâm - mục 12, 13) ---------- */
+/* Các hàm về trận đấu, viết trong db/match_repo.c */
 int match_repo_begin(void);
 int match_repo_commit(void);
 int match_repo_rollback(void);
@@ -42,15 +42,15 @@ int match_repo_next_id(void);
 /* ELO của user trong bảng Users, -1 nếu không có */
 int match_repo_user_elo(int user_id);
 
-/* Lưu Matches + Moves + cập nhật Users (ELO, thắng/thua) trong MỘT transaction.
- * Lỗi ở bất kì bước nào -> ROLLBACK, trả -1. Thành công trả 0. */
+/* Lưu trận, các nước đi và cập nhật ELO, thắng / thua trong một transaction.
+ * Lỗi ở bất kì bước nào thì huỷ hết và trả -1. Thành công trả 0. */
 int match_repo_save(const match_t *m, int winner_index, const char *reason,
                     const int elo_change[2], long ended_at);
 
-/* HISTORY_LIST: mảng các trận của user, mới nhất trước. NULL nếu lỗi SQL. */
+/* Danh sách các trận của user, mới nhất trước. NULL nếu lỗi SQL. */
 cJSON *match_repo_history_list(int user_id);
 
-/* HISTORY_GET: dữ liệu xem lại. NULL nếu không có hoặc không phải trận của user. */
+/* Dữ liệu xem lại một trận. NULL nếu không có hoặc không phải trận của user. */
 cJSON *match_repo_history_get(int match_id, int user_id);
 
 #endif

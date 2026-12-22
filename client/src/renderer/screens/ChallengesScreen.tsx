@@ -21,7 +21,7 @@ const BADGES = [
 
 const hhmm = (ms: number) => new Date(ms).toTimeString().slice(0, 5);
 
-/** "11 · Trung tâm thách đấu" - đã đăng nhập thì hiện lời mời thật (thách đấu + tái đấu) */
+/** Màn Trung tâm thách đấu, đã đăng nhập thì hiện lời mời thật (thách đấu + tái đấu) */
 export function ChallengesScreen({ onNavigate, live = false }: { onNavigate: (s: Screen) => void; live?: boolean }) {
   const [mockInvites, setMockInvites] = useState(INVITES);
   const [mockOutgoing, setMockOutgoing] = useState(true);

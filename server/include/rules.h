@@ -1,7 +1,5 @@
 /*
- * rules.h - Luật bắn và xác định kết thúc trận (LOGIC THUẦN).
- *
- * Người làm: Đào Bảo Trâm (mục 9, 10)
+ * Luật bắn và kiểm tra kết thúc trận.
  */
 #ifndef RULES_H
 #define RULES_H
@@ -19,7 +17,7 @@ typedef enum {
 /* Bắn vào ô (row, col) trên bàn cờ b của đối thủ.
  * Nếu kết quả là FIRE_SUNK thì *sunk_ship_index = chỉ số tàu vừa chìm,
  * ngược lại *sunk_ship_index = NO_SHIP. Có thể truyền NULL.
- * Nước đi không hợp lệ KHÔNG làm thay đổi bàn cờ. */
+ * Nước đi không hợp lệ không làm thay đổi bàn cờ. */
 fire_result_t rules_fire(board_t *b, int row, int col, int *sunk_ship_index);
 
 /* 1 nếu toàn bộ tàu trên bàn đã chìm */

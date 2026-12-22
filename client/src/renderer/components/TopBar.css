@@ -46,7 +46,7 @@
   white-space: nowrap;
 }
 
-/* ---- Điều hướng ---- */
+/* Điều hướng */
 .topbar__nav {
   display: flex;
   gap: 8px;
@@ -56,8 +56,8 @@
   height: 42px;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding-left: 14px;
   border-radius: 13px;
   font-size: 14px;
   font-weight: 800;
@@ -74,7 +74,7 @@
   color: var(--color-teal-ink-strong);
 }
 
-/* ---- Xu & hồ sơ ---- */
+/* Xu & hồ sơ */
 .topbar__right {
   margin-left: auto;
   display: flex;
@@ -87,7 +87,8 @@
   height: 36px;
   display: flex;
   align-items: center;
-  padding-left: 10px;
+  justify-content: center;
+  gap: 6px;
   background: var(--color-coin-bg);
   border: 2px solid var(--color-coin-line);
   border-radius: 18px;
@@ -97,7 +98,6 @@
 }
 
 .topbar__coins-star {
-  width: 25px;
   font-size: 19px;
   color: var(--color-coin-star);
 }
@@ -144,7 +144,7 @@
   margin-left: auto;
 }
 
-/* ---- Biến thể đăng nhập / đăng ký ---- */
+/* Biến thể đăng nhập / đăng ký */
 .topbar__auth {
   margin-left: auto;
   display: flex;

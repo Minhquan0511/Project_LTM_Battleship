@@ -37,3 +37,7 @@
 .footer__link:hover {
   color: var(--color-ink);
 }
+
+.footer__link:last-child {
+  justify-self: end;
+}

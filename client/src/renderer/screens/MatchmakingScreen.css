@@ -1,4 +1,4 @@
-/* "12 · Đang tìm trận" */
+/* Màn Đang tìm trận */
 .queue {
   border-radius: 28px;
 }
@@ -47,7 +47,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 14px;
+  justify-content: center;
   border-radius: 18px;
   font-weight: 800;
 }
@@ -70,13 +70,13 @@
 }
 
 .queue__box-value {
-  margin-top: 4.36px; /* y 33 */
+  margin-top: 4.36px; /* y = 33 theo Figma */
   font-size: 25px;
   line-height: normal;
 }
 
 .queue__box-range {
-  margin-top: 9.36px; /* y 37 */
+  margin-top: 9.36px; /* y = 37 theo Figma */
   font-size: 17px;
 }
 

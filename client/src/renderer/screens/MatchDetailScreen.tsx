@@ -7,10 +7,7 @@ import './V2Common.css';
 
 const FINAL = replayState(REPLAY_V2, REPLAY_V2.totalTurns);
 
-/**
- * "28 · Chi tiết trận BS2048" và "63 · Phản hồi · Đánh chìm cuối trận":
- * hai bàn cờ cuối trận đã công khai + biên bản do máy chủ lưu.
- */
+/** Màn Chi tiết trận: hai bàn cờ lúc kết thúc và biên bản do máy chủ lưu */
 export function MatchDetailScreen({ onNavigate, justFinished = false }: { onNavigate: (s: Screen) => void; justFinished?: boolean }) {
   const myLeft = 5 - FINAL.sunkMine.size;
   return (

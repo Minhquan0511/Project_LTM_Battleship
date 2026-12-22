@@ -19,7 +19,7 @@ interface ConfirmDialogProps {
   /** Nội dung khối chi tiết (mặc định cao 105px) */
   detail: ReactNode;
   detailHeight?: number;
-  /** Dòng ghi chú giữa khối chi tiết và hai nút (khung 19) */
+  /** Dòng ghi chú giữa khối chi tiết và hai nút */
   note?: string;
   actions: [DialogAction, DialogAction];
   footnote?: string;
@@ -28,8 +28,8 @@ interface ConfirmDialogProps {
 }
 
 /**
- * Hộp thoại xác nhận dùng chung cho khung 17, 18, 19, 21 (và 67):
- * lớp nền rgba(234,247,254,.88) phủ vùng nội dung, thẻ 668px tại (386, 151).
+ * Hộp thoại xác nhận dùng chung: lớp nền mờ phủ vùng nội dung,
+ * thẻ rộng 668px đặt tại (386, 151).
  */
 export function ConfirmDialog({ tone, detailInk, icon, title, subtitle, detail, detailHeight = 105, note, actions, footnote, onDismiss }: ConfirmDialogProps) {
   const host = useRef<HTMLElement | null>(document.getElementById('screen-content'));

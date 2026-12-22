@@ -1,4 +1,4 @@
-/* Figma "Thanh điều hướng" phiên bản 2 (khung 24–68): mọi vị trí đều tính từ mép trái 1440px */
+/* Thanh điều hướng mới: mọi vị trí đều tính từ mép trái khung 1440px */
 .topbar2 {
   position: relative;
   height: 88px;
@@ -22,7 +22,7 @@
 .topbar2__title {
   position: absolute;
   left: 86px;
-  top: 24px;
+  top: 30px;
   font-size: 23px;
   line-height: 29px;
 }
@@ -60,17 +60,14 @@
   width: 98px;
   height: 44px;
   display: flex;
-  align-items: flex-start;
-  padding: 9px 0 0 11px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   background: #fff3cf;
   border: 1px solid #b7d9e8;
   border-radius: 12px;
   font-size: 16px;
   font-weight: 800;
-}
-
-.topbar2__bell span {
-  margin-left: 20px; /* số tại x 55 */
 }
 
 .topbar2__account {

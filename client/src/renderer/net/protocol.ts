@@ -1,7 +1,6 @@
 /**
- * protocol.ts - Tên bản tin, kiểu dữ liệu và hàm request().
- *
- * Giữ đồng bộ với docs/protocol.md và server/src/core/dispatcher.c.
+ * Tên bản tin, kiểu dữ liệu và hàm request().
+ * Phải khớp với docs/protocol.md và server/src/core/dispatcher.c.
  *
  *   const res = await request(MSG.AUTH_LOGIN, { username, password });
  *   if (!res.ok) console.log(res.error.code);
@@ -54,8 +53,6 @@ export const EVT = {
   SESSION_KICKED: 'SESSION_KICKED',
 } as const;
 
-/* ---------------- Kiểu dữ liệu trong "data" ---------------- */
-
 /** Tàu trên đường truyền: không có tên, chỉ độ dài + vị trí */
 export interface WireShip {
   length: number;
@@ -85,7 +82,7 @@ export interface LoginData {
   user_id: number;
   username: string;
   elo: number;
-  /** Có khi nhận lại phiên đang mất kết nối giữa trận: 'IN_GAME' | 'PLACING_SHIPS' | 'ONLINE' */
+  /** Có khi nhận lại phiên cũ: 'IN_GAME' | 'PLACING_SHIPS' | 'ONLINE' */
   state?: string;
 }
 
@@ -152,8 +149,6 @@ export interface MatchEndData {
   elo_change: Record<string, number>;
 }
 
-/* ---------------- request() ---------------- */
-
 export type Reply<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
 
 const REQUEST_TIMEOUT_MS = 10000;
@@ -201,7 +196,6 @@ export function resolvePending(msg: WireMessage): boolean {
 export function errorText(code: string, fallback?: string): string {
   const map: Record<string, string> = {
     INVALID_CREDENTIALS: 'Tên đăng nhập hoặc mật khẩu chưa đúng.',
-    ALREADY_LOGGED_IN: 'Tài khoản đang đăng nhập ở thiết bị khác.',
     USERNAME_EXISTS: 'Tên này đã được sử dụng. Hãy chọn tên khác.',
     INVALID_ACCOUNT_DATA: 'Thông tin tài khoản chưa hợp lệ.',
     NOT_CONNECTED: 'Chưa kết nối được tới máy chủ.',

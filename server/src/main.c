@@ -1,17 +1,11 @@
 /*
- * main.c - Điểm khởi động server Battleship.
+ * Chương trình chính của server Battleship.
  *
- * Mô hình: một luồng duy nhất, I/O multiplexing bằng select().
- *
- *   while (đang chạy) {
- *       đưa listen_fd + mọi client vào readfds
- *       đưa client còn dữ liệu chờ gửi vào writefds
- *       select(..., timeout = hạn gần nhất của các bộ hẹn giờ)
- *       - listen_fd đọc được  -> accept() client mới
- *       - client đọc được     -> recv() -> tách bản tin -> dispatcher
- *       - client ghi được     -> gửi tiếp out_buf
- *       timers_tick()          -> xử lí PING timeout, hết giờ lượt, ...
- *   }
+ * Chỉ dùng một luồng. Mỗi vòng lặp, select() chờ tới khi có việc rồi:
+ *   - nhận client mới
+ *   - đọc dữ liệu từ client, tách thành bản tin và xử lí
+ *   - gửi tiếp dữ liệu còn chờ
+ *   - xử lí các hạn đã tới (hết giờ lượt, mất kết nối, ...)
  *
  * Cách chạy:  ./bin/server [đường dẫn server.conf]
  */
@@ -103,7 +97,7 @@ static void handle_readable(client_t *c)
 
     int n = conn_read(c);
     if (n == 0) {
-        c->should_close = 1; /* FIN: gui het phan hoi truoc khi dong */
+        c->should_close = 1; /* client đã đóng: gửi hết phản hồi rồi mới đóng */
         return;
     }
     if (n == -1) {
@@ -198,18 +192,18 @@ int main(int argc, char **argv)
             if (errno == EINTR) {
                 continue; /* bị ngắt bởi signal, kiểm tra lại g_running */
             }
-            perror("select");
+            log_write(LOG_ERROR, -1, -1, NULL, "loi select: %s", strerror(errno));
             break;
         }
 
-        /* 1. Kết nối mới: accept đến khi hết */
+        /* Nhận hết các kết nối mới */
         if (FD_ISSET(listen_fd, &read_fds)) {
             for (int i = 0; i < 100 && conn_accept(listen_fd) != NULL; i++) {
                 /* conn_accept đã tự ghi log */
             }
         }
 
-        /* 2. Đọc / ghi cho từng client */
+        /* Đọc / ghi cho từng client */
         for (int fd = 0; fd <= max_fd; fd++) {
             client_t *c = conn_get(fd);
             if (c == NULL) {
@@ -234,7 +228,7 @@ int main(int argc, char **argv)
             }
         }
 
-        /* 3. Các bộ hẹn giờ */
+        /* Xử lí các hạn đã tới */
         timers_tick(timers_now_ms());
     }
 

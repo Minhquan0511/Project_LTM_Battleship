@@ -1,9 +1,6 @@
 /**
- * mock-server.cjs - Server giả lập viết bằng Node, chạy ĐÚNG giao thức trong docs/protocol.md.
- *
- * Dùng để:
- *   - làm giao diện khi server C chưa xong (app Electron nối vào như server thật)
- *   - làm bản tham khảo khi cài đặt các handler bằng C (luồng xử lí giống hệt)
+ * Server giả lập viết bằng Node, dùng cùng giao thức với server C (docs/protocol.md).
+ * Dùng để chạy thử giao diện khi không bật server C.
  *
  * Chạy:  npm run mock            (TCP 5500 cho Electron, WebSocket 5501 cho trình duyệt)
  *
@@ -36,10 +33,6 @@ const AI_NAMES = { EASY: 'Tân binh', MEDIUM: 'Hoa tiêu', HARD: 'Đô đốc' }
 const log = (...a) => console.log(new Date().toTimeString().slice(0, 8), ...a);
 const nowSec = () => Math.floor(Date.now() / 1000);
 
-/* ================================================================== */
-/* Dữ liệu trong bộ nhớ                                                */
-/* ================================================================== */
-
 let nextUserId = 1;
 let nextChallengeId = 1;
 let nextMatchId = 1;
@@ -70,10 +63,6 @@ createUser('kraken', '123456', 1315);
 createUser('haidang', '123456', 1180);
 createUser('meobien', '123456', 1090);
 
-/* ================================================================== */
-/* Kết nối (TCP hoặc WebSocket hoặc bot ảo)                            */
-/* ================================================================== */
-
 let nextConnId = 1;
 
 class Conn {
@@ -102,10 +91,6 @@ function toUser(userId, type, data) {
   const s = sessionByUser.get(userId);
   if (s && s.conn) event(s.conn, type, data);
 }
-
-/* ================================================================== */
-/* Phiên và sảnh                                                       */
-/* ================================================================== */
 
 function lobbyPlayers() {
   return [...sessions.values()]
@@ -146,13 +131,19 @@ function cancelChallengesOf(userId, reason, except = null) {
 
 function onConnClosed(c) {
   c.closed = true;
+  leaveSession(c);
+}
+
+/** Tách kết nối khỏi phiên (mất mạng hoặc đăng xuất) */
+function leaveSession(c) {
   const s = c.session;
   if (!s || s.conn !== c) return;
   s.conn = null;
+  c.session = null;
   log(`[conn ${c.id}] ${s.user.username} mat ket noi`);
   const m = s.matchId ? matches.get(s.matchId) : null;
   if (m && m.phase !== 'ENDED') {
-    // Mục 19: giữ trận, tạm dừng đồng hồ, báo đối thủ, hết hạn thì xử thua
+    // Đang trong trận: giữ trận, tạm dừng đồng hồ, báo đối thủ, hết hạn thì xử thua
     setState(s, 'DISCONNECTED_IN_GAME');
     pauseMatch(m);
     const other = otherUserId(m, s.user.id);
@@ -194,10 +185,6 @@ function resumeInMatch(s) {
   if (other) toUser(other, 'OPPONENT_RECONNECTED', { match_id: m.id, turn_remaining_ms: remainingMs(m) });
   event(s.conn, 'MATCH_SYNC', matchSync(m, s.user.id));
 }
-
-/* ================================================================== */
-/* Bàn cờ                                                              */
-/* ================================================================== */
 
 const key = (r, c) => `${r},${c}`;
 
@@ -273,10 +260,6 @@ function applyShot(b, r, c) {
   return { result: 'HIT' };
 }
 
-/* ================================================================== */
-/* AI                                                                  */
-/* ================================================================== */
-
 /** known: Map "r,c" -> MISS | HIT | SUNK (những gì AI đã biết về bàn đối thủ) */
 function aiChoose(level, known, remainingLengths) {
   const free = (r, c) => r >= 0 && c >= 0 && r < SIZE && c < SIZE && !known.has(key(r, c));
@@ -306,7 +289,7 @@ function aiChoose(level, known, remainingLengths) {
     return all[rand(all.length)];
   }
 
-  // MEDIUM: HUNT / TARGET - sau khi trúng thì thử 4 ô kề
+  // Mức MEDIUM: sau khi bắn trúng thì thử 4 ô kề
   const targets = [];
   for (const [k, v] of known) {
     if (v !== 'HIT') continue;
@@ -317,10 +300,6 @@ function aiChoose(level, known, remainingLengths) {
   const parity = all.filter(([r, c]) => (r + c) % 2 === 0);
   return (parity.length ? parity : all)[rand((parity.length ? parity : all).length)];
 }
-
-/* ================================================================== */
-/* Trận đấu                                                            */
-/* ================================================================== */
 
 const otherUserId = (m, uid) => m.players.find((p) => p !== uid) ?? null;
 const remainingMs = (m) => (m.paused ? m.pausedRemaining : m.turnDeadline ? Math.max(0, m.turnDeadline - Date.now()) : 0);
@@ -436,7 +415,7 @@ function doFire(m, idx, row, col) {
 
   const over = target.left === 0;
   if (!over) {
-    m.turn = 1 - idx; // luật nhóm chốt: mỗi phát bắn đều đổi lượt
+    m.turn = 1 - idx; // mỗi phát bắn đều đổi lượt
     startTurn(m);
   } else {
     clearTimeout(m.turnTimer);
@@ -543,7 +522,7 @@ function matchSync(m, uid) {
     my_ships: mine ? mine.ships.map(publicShip) : [],
     shots_on_me: shotsList(mine),
     shots_on_enemy: shotsList(theirs),
-    // CHỈ tàu đã chìm của đối thủ - không bao giờ gửi tàu chưa chìm
+    // Chỉ gửi tàu đã chìm của đối thủ, không gửi tàu chưa chìm
     enemy_sunk_ships: theirs ? theirs.ships.filter((s) => s.hits === s.length).map(publicShip) : [],
     move_no: m.moveNo,
     next_turn_user_id: m.phase === 'PLAYING' ? turnUserId(m) : null,
@@ -552,10 +531,6 @@ function matchSync(m, uid) {
     elapsed_ms: Date.now() - m.startedAt * 1000,
   };
 }
-
-/* ================================================================== */
-/* Handler cho từng loại bản tin                                       */
-/* ================================================================== */
 
 const ROUTES = {
   PING: { auth: false, fn: (c, req) => c.send({ type: 'PONG', req_id: req.req_id, ok: true, data: { server_time: nowSec() } }) },
@@ -580,12 +555,21 @@ const ROUTES = {
       const u = users.get(String(data.username ?? '').toLowerCase());
       if (!u || hashPassword(String(data.password ?? ''), u.salt) !== u.hash) return fail(c, 'AUTH_LOGIN', req_id, 'INVALID_CREDENTIALS');
       let s = sessionByUser.get(u.id);
-      if (s && s.conn && s.conn !== c) return fail(c, 'AUTH_LOGIN', req_id, 'ALREADY_LOGGED_IN');
+      if (c.session && c.session !== s) leaveSession(c);
       if (!s) {
-        s = { sid: crypto.randomBytes(16).toString('hex'), user: u, conn: null, state: 'ONLINE', matchId: null };
-        sessions.set(s.sid, s);
+        s = { sid: '', user: u, conn: null, state: 'ONLINE', matchId: null };
         sessionByUser.set(u.id, s);
       }
+      // Đã có phiên: thiết bị mới thay thiết bị cũ, đổi session_id để bên cũ không giành lại
+      if (s.conn && s.conn !== c) {
+        event(s.conn, 'SESSION_KICKED', {});
+        s.conn.session = null;
+        s.conn = null;
+      }
+      if (!s.matchId) cancelChallengesOf(u.id, 'LEFT');
+      sessions.delete(s.sid);
+      s.sid = crypto.randomBytes(16).toString('hex');
+      sessions.set(s.sid, s);
       attach(s, c);
       log(`[conn ${c.id}] ${u.username} dang nhap`);
       const m = s.matchId ? matches.get(s.matchId) : null;
@@ -618,13 +602,8 @@ const ROUTES = {
 
   AUTH_LOGOUT: {
     fn(c, { req_id }) {
-      const s = c.session;
-      const m = s.matchId ? matches.get(s.matchId) : null;
-      if (m) endMatch(m, 1 - m.players.indexOf(s.user.id), 'SURRENDER');
-      destroySession(s);
-      c.session = null;
+      leaveSession(c); // giữa trận thì giữ trận chờ đăng nhập lại
       reply(c, 'AUTH_LOGOUT', req_id);
-      broadcastLobby();
     },
   },
 
@@ -850,10 +829,6 @@ function handle(c, text) {
   }
 }
 
-/* ================================================================== */
-/* TCP (4 byte độ dài + JSON) và WebSocket                             */
-/* ================================================================== */
-
 const tcpServer = net.createServer((socket) => {
   socket.setNoDelay(true);
   let buf = Buffer.alloc(0);
@@ -898,9 +873,7 @@ wss.on('connection', (ws) => {
 });
 wss.on('listening', () => log(`Mock server WebSocket dang nghe cong ${WS_PORT} (cho npm run dev:web)`));
 
-/* ================================================================== */
-/* Bot "kraken": tự nhận lời thách đấu và tự chơi, để thử trận 2 người */
-/* ================================================================== */
+/* Bot tự nhận lời thách đấu và tự chơi, để thử trận 2 người */
 
 function startBot(name) {
   const user = users.get(name.toLowerCase());

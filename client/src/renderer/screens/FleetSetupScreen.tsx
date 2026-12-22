@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Board } from '../components/Board';
 import { Button } from '../components/Button';
 import { BoardShip, LIST_WIDTHS, ShipSprite } from '../components/Ship';
 import type { Fleet, Orientation, PlacedShip, ShipId } from '../game/fleet';
-import { SHIPS, canPlace, fleetCount, inBounds, overlaps, randomFleet, shipSpec, totalCells } from '../game/fleet';
+import { BOARD_SIZE, SHIPS, canPlace, fleetCount, inBounds, overlaps, randomFleet, shipCells, shipSpec, totalCells } from '../game/fleet';
 import { AI_NAMES } from '../net/convert';
 import { placeShips, useSession } from '../net/session';
 import './FleetSetupScreen.css';
@@ -19,9 +19,30 @@ const span = (s: PlacedShip) => {
   return `${COLS[s.col]}${s.row + 1}–${COLS[end[0]]}${end[1] + 1}`;
 };
 
+/** Tàu đang được kéo: x, y là vị trí chuột trong lưới, grab là ô của tàu mà chuột đang nắm */
+interface Drag {
+  id: ShipId;
+  orientation: Orientation;
+  grab: number;
+  x: number;
+  y: number;
+}
+
+/** Ô mà tàu sẽ rơi vào (tự đẩy vào trong mép); null nếu chuột ở ngoài biển */
+function dropSpot({ id, orientation, grab, x, y }: Drag): PlacedShip | null {
+  const size = CELL * BOARD_SIZE;
+  if (x < 0 || y < 0 || x >= size || y >= size) return null;
+  const h = orientation === 'h';
+  const max = BOARD_SIZE - shipSpec(id).length;
+  const clamp = (n: number) => Math.min(max, Math.max(0, n - grab));
+  const col = Math.floor(x / CELL);
+  const row = Math.floor(y / CELL);
+  return { id, orientation, col: h ? clamp(col) : col, row: h ? row : clamp(row) };
+}
+
 /**
- * Chế độ xếp tàu phiên bản 2 (khung 36, 37, 38, 60): chọn ô để xem trước,
- * xác nhận hướng rồi mới đặt; bố trí trận online được khoá khi gửi máy chủ.
+ * Kiểu xếp tàu mới: chọn ô để xem trước, xác nhận hướng rồi mới đặt.
+ * Đã gửi bố trí lên server thì không sửa được nữa.
  */
 export interface SetupV2 {
   kind: 'online' | 'ai';
@@ -38,7 +59,7 @@ export function FleetSetupScreen({
 }: {
   initialFleet: Fleet;
   onReady: (fleet: Fleet) => void;
-  /** Khung 23: tàu vừa đặt đang chồng lên tàu khác */
+  /** Tàu vừa đặt đang chồng lên tàu khác */
   initialOffender?: ShipId | null;
   v2?: SetupV2;
   /** Dữ liệu thật: "Xác nhận" gửi MATCH_PLACE_SHIPS, vào trận khi server gửi MATCH_BEGIN */
@@ -67,6 +88,10 @@ export function FleetSetupScreen({
   const [orientation, setOrientation] = useState<Orientation>('h');
   const [hover, setHover] = useState<{ col: number; row: number } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  /** Đã nhấn chuột lên tàu nhưng chưa di chuyển đủ xa để tính là kéo */
+  const press = useRef<(Drag & { startX: number; startY: number }) | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
 
   const clash = overlaps(fleet);
   const conflict = clash.ships.size > 0;
@@ -89,6 +114,10 @@ export function FleetSetupScreen({
 
   const rotate = useCallback(() => {
     if (locked) return;
+    if (drag) {
+      setDrag({ ...drag, orientation: drag.orientation === 'h' ? 'v' : 'h' });
+      return;
+    }
     if (pending) {
       const turned: PlacedShip = { ...pending, orientation: pending.orientation === 'h' ? 'v' : 'h' };
       if (inBounds(turned)) setPending(turned);
@@ -109,7 +138,7 @@ export function FleetSetupScreen({
     }
     setOrientation(nextOrientation);
     setNotice(null);
-  }, [fleet, orientation, selected, pending, locked]);
+  }, [fleet, orientation, selected, pending, locked, drag]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -126,6 +155,62 @@ export function FleetSetupScreen({
       const len = shipSpec(id).length;
       return s.orientation === 'h' ? row === s.row && col >= s.col && col < s.col + len : col === s.col && row >= s.row && row < s.row + len;
     })?.id;
+
+  /** Vị trí chuột tính theo px của lưới (khung có thể đang bị thu nhỏ) */
+  const toGrid = (e: PointerEvent) => {
+    const r = gridRef.current!.getBoundingClientRect();
+    const k = (CELL * BOARD_SIZE) / r.height;
+    return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k };
+  };
+
+  const startPress = (e: PointerEvent, id: ShipId, o: Orientation, grab: number) => {
+    if (locked || e.button !== 0) return;
+    press.current = { id, orientation: o, grab, ...toGrid(e), startX: e.clientX, startY: e.clientY };
+  };
+
+  const onBoardDown = (e: PointerEvent) => {
+    const { x, y } = toGrid(e);
+    const col = Math.floor(x / CELL);
+    const row = Math.floor(y / CELL);
+    const onPending = pending && shipCells(pending).some(([c, r]) => c === col && r === row);
+    const id = shipAt(col, row);
+    const s = onPending ? pending : id && fleet[id];
+    if (s) startPress(e, s.id, s.orientation, col - s.col + row - s.row);
+  };
+
+  const onDragMove = (e: PointerEvent) => {
+    if (drag) {
+      setDrag({ ...drag, ...toGrid(e) });
+      return;
+    }
+    const p = press.current;
+    if (!p || Math.hypot(e.clientX - p.startX, e.clientY - p.startY) < 5) return;
+    // Giữ chuột cho cả màn: vẫn nhận sự kiện khi ra ngoài, và thả chuột không bị tính là bấm vào ô
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDrag({ id: p.id, orientation: p.orientation, grab: p.grab, ...toGrid(e) });
+    setSelected(p.id);
+    setOrientation(p.orientation);
+    setHover(null);
+    setNotice(null);
+  };
+
+  const endDrag = () => {
+    press.current = null;
+    setDrag(null);
+  };
+
+  const onDrop = (e: PointerEvent) => {
+    const spot = drag && dropSpot({ ...drag, ...toGrid(e) });
+    endDrag();
+    if (!spot) return;
+    if (!canPlace(fleet, spot)) {
+      setNotice('Chỗ này đã có tàu khác – kéo sang ô trống nhé.');
+      return;
+    }
+    setFleet({ ...fleet, [spot.id]: spot });
+    setOrientation(spot.orientation);
+    if (pending?.id === spot.id) setPending(null);
+  };
 
   const onCellClick = (col: number, row: number) => {
     if (locked) return;
@@ -185,7 +270,11 @@ export function FleetSetupScreen({
     return () => window.clearTimeout(t);
   }, [locked, v2?.kind, fleet, onReady, live]);
 
-  const preview = !v2 && selected && hover ? { id: selected, col: hover.col, row: hover.row, orientation } : null;
+  const spot = drag && dropSpot(drag);
+  const spotOk = spot ? canPlace(fleet, spot) : false;
+  const dragLen = drag ? shipSpec(drag.id).length * CELL - 10 : 0;
+
+  const preview = !v2 && !drag && selected && hover ? { id: selected, col: hover.col, row: hover.row, orientation } : null;
   const previewValid = preview ? canPlace(fleet, preview) : false;
   const previewLen = preview ? shipSpec(preview.id).length * CELL : 0;
 
@@ -209,7 +298,7 @@ export function FleetSetupScreen({
             }
           : ready
             ? { title: 'Hạm đội đã vào vị trí!', sub: 'Kiểm tra lần cuối rồi xác nhận bố trí với máy chủ.' }
-            : { title: 'Một vùng biển trống đang chờ bạn!', sub: 'Chọn một tàu bên phải, đặt vào biển và xoay theo hướng mong muốn.' };
+            : { title: 'Một vùng biển trống đang chờ bạn!', sub: 'Kéo tàu từ bên phải thả vào biển, hoặc bấm chọn tàu rồi bấm vào ô. Nhấn R để xoay.' };
 
   const chip = !v2
     ? ready
@@ -238,7 +327,13 @@ export function FleetSetupScreen({
           : 'Hạm đội thực tế được tải theo cấu hình máy chủ.';
 
   return (
-    <div className="setup">
+    <div
+      className={`setup${drag ? ' is-dragging' : ''}`}
+      onPointerMove={onDragMove}
+      onPointerUp={onDrop}
+      onPointerCancel={endDrag}
+      onDragStart={(e) => e.preventDefault()}
+    >
       <div className="setup__head">
         <header className="page-header">
           <p className="eyebrow">{v2?.kind === 'ai' ? `TRẬN ${code}  /  CHUẨN BỊ` : `PHÒNG ${code}  /  CHUẨN BỊ`}</p>
@@ -260,7 +355,7 @@ export function FleetSetupScreen({
           </div>
           <p className="setup-board__desc muted">Chỉ bạn mới nhìn thấy cách sắp xếp này.</p>
 
-          <div className="setup-board__grid">
+          <div className="setup-board__grid" ref={gridRef} onPointerDown={onBoardDown}>
             <Board
               cell={CELL}
               tone="setup"
@@ -275,9 +370,9 @@ export function FleetSetupScreen({
               })}
               {SHIPS.map(({ id }) => {
                 const s = fleet[id];
-                return s ? <BoardShip key={id} {...s} cell={CELL} set="place" dimmed={preview?.id === id || pending?.id === id} /> : null;
+                return s ? <BoardShip key={id} {...s} cell={CELL} set="place" dimmed={preview?.id === id || pending?.id === id || drag?.id === id} /> : null;
               })}
-              {pending && (
+              {pending && pending.id !== drag?.id && (
                 <>
                   <div
                     className={`board__pending${pendingOk ? '' : ' is-invalid'}`}
@@ -291,6 +386,17 @@ export function FleetSetupScreen({
                   <BoardShip {...pending} cell={CELL} set="place" dimmed />
                 </>
               )}
+              {spot && (
+                <div
+                  className={`board__preview${spotOk ? '' : ' is-invalid'}`}
+                  style={{
+                    left: spot.col * CELL,
+                    top: spot.row * CELL,
+                    width: (spot.orientation === 'h' ? shipSpec(spot.id).length * CELL : CELL) - 4,
+                    height: (spot.orientation === 'v' ? shipSpec(spot.id).length * CELL : CELL) - 4,
+                  }}
+                />
+              )}
               {preview && (
                 <div
                   className={`board__preview${previewValid ? '' : ' is-invalid'}`}
@@ -303,6 +409,20 @@ export function FleetSetupScreen({
                 />
               )}
             </Board>
+            {drag && (
+              <div
+                className="setup-board__ghost"
+                style={{
+                  left: drag.x,
+                  top: drag.y,
+                  // Xoay quanh đúng ô đang nắm để tàu luôn nằm dưới con trỏ
+                  transformOrigin: `${(drag.grab + 0.5) * CELL - 5}px 16px`,
+                  transform: `translate(${5 - (drag.grab + 0.5) * CELL}px, -16px) rotate(${drag.orientation === 'v' ? 90 : 0}deg)`,
+                }}
+              >
+                <ShipSprite id={drag.id} set="place" width={dragLen} height={32} />
+              </div>
+            )}
           </div>
 
           <p className={`setup-board__tip${notice ? ' is-warning' : ''}`} role={notice ? 'status' : undefined}>
@@ -359,6 +479,9 @@ export function FleetSetupScreen({
                       type="button"
                       className={`fleet-row${isSelected ? ' is-selected' : ''}${isBlamed ? ' is-conflict' : ''}`}
                       aria-pressed={isSelected}
+                      onPointerDown={(e) =>
+                        startPress(e, ship.id, fleet[ship.id]?.orientation ?? (selected === ship.id ? orientation : 'h'), Math.floor(ship.length / 2))
+                      }
                       onClick={() => !locked && select(ship.id)}
                     >
                       <ShipSprite id={ship.id} set="list" width={LIST_WIDTHS[ship.id]} height={26} />

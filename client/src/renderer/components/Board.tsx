@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { boardArt } from '../assets';
 import { BOARD_SIZE, COLUMNS, coordLabel } from '../game/fleet';
 import './Board.css';
 
@@ -78,5 +79,14 @@ export function CellMark({ col, row, cell, size, children, className }: { col: n
     <div className={`board__mark ${className ?? ''}`} style={{ left: col * cell - 2 + offset, top: row * cell - 2 + offset, width: size, height: size }}>
       {children}
     </div>
+  );
+}
+
+/** Dấu một phát bắn; hoạt ảnh chạy một lần khi dấu xuất hiện hoặc đổi loại. */
+export function ShotMark({ col, row, cell, kind, fresh }: { col: number; row: number; cell: number; kind: 'hit' | 'miss' | 'sunk'; fresh?: boolean }) {
+  return (
+    <CellMark col={col} row={row} cell={cell} size={34} className={`board__mark--${kind}${fresh ? ' board__mark--fresh' : ''}`}>
+      <img src={boardArt[kind]} alt="" />
+    </CellMark>
   );
 }

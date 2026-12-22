@@ -1,7 +1,5 @@
 /*
- * elo.c - Tính điểm ELO.
- *
- * Người làm: Nguyễn Minh Quân (mục 14)
+ * Tính điểm ELO.
  */
 #include <math.h>
 #include "util.h"

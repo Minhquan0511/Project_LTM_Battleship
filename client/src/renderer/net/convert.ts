@@ -1,8 +1,8 @@
 /**
- * convert.ts - Chuyển đổi giữa kiểu dữ liệu giao diện và kiểu trên đường truyền.
+ * Chuyển đổi dữ liệu giữa giao diện và server.
  *
- * Giao diện đặt tên tàu (carrier, battleship...) và dùng toạ độ (col, row),
- * hướng 'h' / 'v'. Server chỉ biết độ dài tàu và hướng 'H' / 'V'.
+ * Giao diện đặt tên tàu (carrier, battleship...), dùng toạ độ (col, row)
+ * và hướng 'h' / 'v'. Server chỉ biết độ dài tàu và hướng 'H' / 'V'.
  */
 import type { Fleet, PlacedShip, ShipId } from '../game/fleet';
 import { SHIPS, coordLabel } from '../game/fleet';

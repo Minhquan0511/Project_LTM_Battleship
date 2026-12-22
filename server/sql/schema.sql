@@ -1,4 +1,4 @@
--- schema.sql - Tạo bảng cho Battleship. Chạy mỗi lần server khởi động,
+-- Tạo bảng cho Battleship. Chạy mỗi lần server khởi động,
 -- nên dùng "IF NOT EXISTS" để không xoá dữ liệu cũ.
 
 CREATE TABLE IF NOT EXISTS Users (

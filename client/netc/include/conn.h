@@ -1,8 +1,6 @@
 /*
- * conn.h - Một kết nối TCP từ client tới server Battleship.
- *
- * Gồm: socket không chặn, bộ đệm đọc / ghi, đóng gói và tách bản tin
- * "4 byte độ dài (big-endian) + JSON". Giống server/src/net/framing.c.
+ * Một kết nối TCP không chặn từ client tới server, có bộ đệm đọc / ghi.
+ * Mỗi bản tin gồm 4 byte độ dài (big-endian) + JSON.
  */
 #ifndef CONN_H
 #define CONN_H

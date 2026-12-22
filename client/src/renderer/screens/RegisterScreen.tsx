@@ -22,7 +22,7 @@ function validate(username: string, password: string, confirm: string, server: b
 }
 
 /**
- * "42 · Đăng ký mặc định" và "09 · Đăng ký" (tên đã được dùng).
+ * Màn Đăng ký.
  * Có máy chủ: kiểm tra sơ bộ ở client, rồi gửi AUTH_REGISTER; thành công thì tự đăng nhập.
  */
 export function RegisterScreen({
@@ -86,17 +86,17 @@ export function RegisterScreen({
       </p>
 
       <form className="panel reg__card" style={at(792, 62, 560, 736)} onSubmit={submit} noValidate>
-        <h2 className="abs display reg__card-title" style={at(30, 22)}>
+        <h2 className="abs display reg__card-title" style={at(42, 22)}>
           Gia nhập thủy thủ đoàn
         </h2>
-        <p className="abs reg__subtitle" style={at(30, 75)}>
+        <p className="abs reg__subtitle" style={at(42, 75)}>
           Tạo tài khoản bằng tên đăng nhập và mật khẩu.
         </p>
 
-        <label className="abs reg__label" style={at(30, 121)} htmlFor="reg-username">
+        <label className="abs reg__label" style={at(42, 121)} htmlFor="reg-username">
           Tên đăng nhập
         </label>
-        <div className={fieldClass(errors.username)} style={at(30, 146)}>
+        <div className={fieldClass(errors.username)} style={at(42, 146)}>
           <input
             id="reg-username"
             className="field__input"
@@ -109,7 +109,7 @@ export function RegisterScreen({
           />
         </div>
         {errors.username && (
-          <p id="reg-username-error" className="abs reg__error" style={at(30, 203)} role="alert">
+          <p id="reg-username-error" className="abs reg__error" style={at(42, 203)} role="alert">
             {errors.username}
           </p>
         )}
@@ -137,20 +137,20 @@ export function RegisterScreen({
           autoComplete="new-password"
         />
 
-        <p className="abs reg__hint" style={at(30, 445)}>
+        <p className="abs reg__hint" style={at(42, 445)}>
           {checked ? 'Chỉ dùng chữ, số hoặc dấu gạch dưới cho tên đăng nhập.' : 'Tên và độ dài mật khẩu theo quy tắc máy chủ.'}
         </p>
-        <p className={`abs reg__hint${errors.confirm ? ' reg__error' : ''}`} style={at(30, 469)} role={errors.confirm ? 'alert' : undefined}>
+        <p className={`abs reg__hint${errors.confirm ? ' reg__error' : ''}`} style={at(42, 469)} role={errors.confirm ? 'alert' : undefined}>
           {errors.confirm ?? (checked ? 'Mật khẩu xác nhận phải trùng với mật khẩu đã nhập.' : 'Nhập lại chính xác mật khẩu ở trên.')}
         </p>
 
-        <Button type="submit" variant="primary" width={472} height={50} radius={14} style={at(30, 524, undefined, undefined, { paddingLeft: 6 })} disabled={busy}>
+        <Button type="submit" variant="primary" width={472} height={50} radius={14} style={at(42, 524)} disabled={busy}>
           {busy ? 'Đang tạo tài khoản…' : 'Tạo tài khoản  →'}
         </Button>
-        <button type="button" className="abs reg__switch" style={at(138, 601)} onClick={onLogin}>
+        <button type="button" className="abs reg__switch" style={at(42, 601, 472)} onClick={onLogin}>
           {'Đã có tài khoản?  Đăng nhập'}
         </button>
-        <p className="reg__note" style={at(30, 647, 472, 54)}>
+        <p className="reg__note" style={at(42, 647, 472, 54)}>
           Thông tin đăng nhập được bảo vệ.
           <br />
           Không chia sẻ mật khẩu với người khác.
@@ -183,10 +183,10 @@ function PasswordField({
 }) {
   return (
     <>
-      <label className="abs reg__label" style={at(30, y)} htmlFor={id}>
+      <label className="abs reg__label" style={at(42, y)} htmlFor={id}>
         {label}
       </label>
-      <div className={className} style={at(30, y + 25)}>
+      <div className={className} style={at(42, y + 25)}>
         <input
           id={id}
           className="field__input"

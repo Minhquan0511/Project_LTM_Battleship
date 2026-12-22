@@ -1,4 +1,4 @@
-/* "10 · Người chơi trực tuyến" */
+/* Màn Người chơi trực tuyến */
 .players-tabs {
   position: absolute;
   background: var(--color-surface);
@@ -7,7 +7,9 @@
 }
 
 .players-tabs__active {
-  padding: 12px 0 0 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: var(--color-mint);
   border-radius: 12px;
   font-size: 14px;
@@ -56,6 +58,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  overflow-y: auto;
 }
 
 /* Mỗi hàng cao 73px; nền xen kẽ #f6fbfd cao 70px */
@@ -100,7 +103,9 @@
 }
 
 .players-row__status {
-  padding: 8px 0 0 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: #e9f1f6;
   border-radius: 15px;
   font-size: 11px;

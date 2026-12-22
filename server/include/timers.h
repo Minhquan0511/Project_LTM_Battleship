@@ -1,14 +1,9 @@
 /*
- * timers.h - Các bộ hẹn giờ chạy trong vòng select() (không dùng thread).
+ * Hẹn giờ trong vòng select(), không dùng thread.
  *
- * Mỗi vòng lặp:
- *   1. timeout của select() = thời gian tới hạn gần nhất (timers_next_timeout_ms)
- *   2. sau select() gọi timers_tick() để xử lí các hạn đã tới
- *
- * Các hạn cần quản lí:
- *   - PING timeout: client im lặng quá ping_timeout_sec -> coi như mất kết nối
- *   - hết giờ lượt: TURN_TIMEOUT, chuyển lượt (mục 19)
- *   - chờ kết nối lại: quá reconnect_wait_sec -> xử thua RECONNECT_TIMEOUT
+ * select() chỉ chờ tới hạn gần nhất (timers_next_timeout_ms), sau đó
+ * timers_tick() xử lí các hạn đã tới: client im lặng quá lâu, hết giờ lượt,
+ * tới giờ máy bắn, hết thời gian chờ kết nối lại.
  */
 #ifndef TIMERS_H
 #define TIMERS_H

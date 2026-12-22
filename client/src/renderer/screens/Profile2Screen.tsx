@@ -10,7 +10,7 @@ import './V2Common.css';
 const BAR = 904;
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
-/** "54 · Hồ sơ người chơi" - đã đăng nhập thì lấy số liệu từ ACCOUNT_GET_PROFILE */
+/** Màn Hồ sơ người chơi, đã đăng nhập thì lấy số liệu từ ACCOUNT_GET_PROFILE */
 export function Profile2Screen({ onNavigate, live = false }: { onNavigate: (s: Screen) => void; live?: boolean }) {
   const user = useSession((s) => s.user);
   const profile = useSession((s) => s.profile);
@@ -67,10 +67,10 @@ export function Profile2Screen({ onNavigate, live = false }: { onNavigate: (s: S
           </span>
         </div>
         <button type="button" className="v2-box" style={at(22, 436, 320, 76, { background: '#fff3cf', textAlign: 'left' })} onClick={() => onNavigate('global-ranking')}>
-          <span className="abs" style={{ ...at(16, 13), ...type(11, 15) }}>
+          <span className="abs" style={{ ...at(24, 28), ...type(11, 15) }}>
             HẠNG TOÀN CẦU
           </span>
-          <span className="abs" style={{ ...at(220, 12), ...type(29, 39, true) }}>
+          <span className="abs" style={{ right: 24, top: 16, ...type(29, 39, true) }}>
             {rank}
           </span>
         </button>

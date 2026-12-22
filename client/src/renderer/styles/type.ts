@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 /**
- * Kiểu chữ phiên bản 2: Figma dùng line-height cố định (22px cho 16px…).
+ * Kiểu chữ dùng line-height cố định như Figma (22px cho chữ 16px…).
  * `display` = Baloo 2 ExtraBold, mặc định Nunito Bold.
  */
 export const type = (size: number, lineHeight: number, display = false, weight?: number): CSSProperties => ({

@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
-import { boardArt } from '../assets';
 import type { Fleet, ShipId } from '../game/fleet';
 import { cellKey, shipCells } from '../game/fleet';
-import { Board, CellMark, type BoardTone } from './Board';
+import { Board, ShotMark, type BoardTone } from './Board';
 import { BoardShip } from './Ship';
 
 const CELL = 36;
@@ -16,12 +15,12 @@ export interface FleetBoardProps {
   sunk: Set<ShipId>;
   /**
    * Cách vẽ ô đã chìm trên biển đối thủ:
-   * "tile" = ô đỏ 32px + biểu tượng chìm (khung 16, 05), "hit" = chỉ dấu trúng.
+   * "tile" = ô đỏ + biểu tượng chìm, "hit" = chỉ dấu trúng.
    */
   sunkStyle?: 'tile' | 'hit';
   /**
-   * "v2" (khung 28, 57–59, 63, 65): nhãn toạ độ 16px, mọi ô trúng tô #ffd8c8
-   * và dùng dấu trúng 20px trên cả hai biển.
+   * Kiểu "v2": nhãn toạ độ 16px, mọi ô trúng tô #ffd8c8
+   * và không dùng ô đỏ cho tàu chìm.
    */
   variant?: 'v1' | 'v2';
   /** Ẩn tàu chưa chìm (biển đối thủ khi đang đấu) */
@@ -30,7 +29,7 @@ export interface FleetBoardProps {
   outside?: ReactNode;
 }
 
-/** Bàn cờ 36px chỉ hiển thị: tàu + dấu trượt / trúng / chìm theo đúng kích thước Figma. */
+/** Bàn cờ 36px chỉ hiển thị: tàu + dấu trượt / trúng / chìm. */
 export function FleetBoard({ tone, label, fleet, shots, sunk, sunkStyle = 'tile', variant = 'v1', hideAfloat, children, outside }: FleetBoardProps) {
   const sunkCells = new Set<string>();
   for (const id of sunk) {
@@ -38,7 +37,7 @@ export function FleetBoard({ tone, label, fleet, shots, sunk, sunkStyle = 'tile'
     if (s) for (const [c, r] of shipCells(s)) sunkCells.add(cellKey(c, r));
   }
   const v2 = variant === 'v2';
-  const smallHits = tone === 'home' || v2;
+  const sunkTiles = tone === 'enemy' && !v2 && sunkStyle === 'tile';
 
   return (
     <Board cell={CELL} tone={tone} label={label} outside={outside} className={v2 ? 'board--v2' : undefined}>
@@ -55,23 +54,7 @@ export function FleetBoard({ tone, label, fleet, shots, sunk, sunkStyle = 'tile'
       )}
       {[...shots].map(([key, res]) => {
         const [c, r] = key.split(',').map(Number);
-        if (res === 'miss')
-          return (
-            <CellMark key={key} col={c} row={r} cell={CELL} size={6}>
-              <img src={boardArt.miss} alt="" />
-            </CellMark>
-          );
-        if (!smallHits && sunkStyle === 'tile' && sunkCells.has(key))
-          return (
-            <CellMark key={key} col={c} row={r} cell={CELL} size={32} className="board__mark--sunk">
-              <img src={boardArt.sunk} alt="" />
-            </CellMark>
-          );
-        return (
-          <CellMark key={key} col={c} row={r} cell={CELL} size={smallHits ? 20 : 24}>
-            <img src={smallHits ? boardArt.hitSmall : boardArt.hit} alt="" />
-          </CellMark>
-        );
+        return <ShotMark key={key} col={c} row={r} cell={CELL} kind={res === 'hit' && sunkTiles && sunkCells.has(key) ? 'sunk' : res} />;
       })}
       {children}
     </Board>

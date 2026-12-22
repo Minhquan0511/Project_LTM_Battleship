@@ -1,5 +1,5 @@
 /*
- * fakes.h - Client giả và hộp thư, dùng cho tests/test_match.c.
+ * Client giả và hộp thư, dùng cho tests/test_match.c.
  */
 #ifndef FAKES_H
 #define FAKES_H

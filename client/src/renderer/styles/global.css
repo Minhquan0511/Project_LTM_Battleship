@@ -62,7 +62,7 @@ img {
   display: block;
 }
 
-/* ---------- Khung ứng dụng: canvas 1440px, co giãn theo cửa sổ ---------- */
+/* Khung ứng dụng: canvas 1440px, co giãn theo cửa sổ */
 .viewport {
   height: 100%;
   overflow: auto;
@@ -84,7 +84,7 @@ img {
   overflow: hidden;
 }
 
-/* ---------- Kiểu chữ dùng chung ---------- */
+/* Kiểu chữ dùng chung */
 .display {
   font-family: var(--font-display);
   font-weight: 800;
@@ -107,8 +107,8 @@ img {
   white-space: nowrap;
 }
 
-/* ---------- Tiêu đề trang (breadcrumb / tiêu đề / mô tả) ----------
-   Figma: breadcrumb top 22 · tiêu đề 36px top 44 · mô tả 15px top 97 */
+/* Tiêu đề trang (breadcrumb / tiêu đề / mô tả).
+ * Figma: breadcrumb top 22 · tiêu đề 36px top 44 · mô tả 15px top 97 */
 .page-header {
   padding-top: 22px;
 }
@@ -126,10 +126,11 @@ img {
   white-space: nowrap;
 }
 
-/* ---------- Thẻ & huy hiệu ---------- */
+/* Thẻ & huy hiệu */
 .chip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   font-weight: 800;
   white-space: pre;
 }
@@ -166,7 +167,7 @@ img {
   overflow-y: auto;
 }
 
-/* ---------- Khối dùng chung cho các màn đặt theo toạ độ Figma ---------- */
+/* Khối dùng chung cho các màn đặt theo toạ độ Figma */
 .canvas {
   position: relative;
   width: 1440px;

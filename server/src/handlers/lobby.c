@@ -1,7 +1,5 @@
 /*
- * lobby.c - Sảnh chờ: danh sách online, thách đấu, đấu với máy, xếp hạng.
- *
- * Người làm: Nguyễn Minh Quân (mục 5, 6, 7, 18)
+ * Sảnh chờ: danh sách online, thách đấu, đấu với máy, xếp hạng.
  *
  * LOBBY_LIST {}                 -> ok {players: [{user_id, username, elo, state}]}
  * CHALLENGE_SEND {to_user_id}   -> ok {challenge_id}; người nhận: CHALLENGE_RECEIVED
@@ -11,7 +9,6 @@
  * AI_MATCH_CREATE {difficulty: "EASY"|"MEDIUM"|"HARD"}
  * LEADERBOARD_GET {limit}
  *
- * Sự kiện server đẩy: LOBBY_UPDATE, CHALLENGE_RECEIVED, CHALLENGE_CANCELLED
  * Lời mời lưu trong mảng cố định (đủ cho ~100 người chơi).
  */
 #include <string.h>

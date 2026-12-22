@@ -1,25 +1,17 @@
 /*
- * main.c - bsnet: phần mạng của client Battleship, viết bằng C.
- *
- * Electron chạy chương trình này như một tiến trình con:
+ * bsnet - chương trình mạng của client. Electron chạy nó như một tiến trình con:
  *     bin/bsnet <host> <port>
  *
- * Hai đầu nói chuyện:
- *   - Với SERVER: TCP, mỗi bản tin = 4 byte độ dài (big-endian) + JSON.
- *   - Với ELECTRON: qua stdin / stdout, mỗi dòng là một JSON.
- *       stdin  (Electron -> bsnet): một bản tin cần gửi server, vd {"type":"GAME_FIRE",...}
- *       stdout (bsnet -> Electron):
- *         {"kind":"status","state":"connecting|connected|disconnected","detail":"...","host":"...","port":5500}
- *         {"kind":"message","msg":{...bản tin server gửi...}}
+ * Nói chuyện với server qua TCP: mỗi bản tin = 4 byte độ dài (big-endian) + JSON.
+ * Nói chuyện với Electron qua stdin / stdout, mỗi dòng là một JSON:
+ *   stdin : bản tin cần gửi server, vd {"type":"GAME_FIRE",...}
+ *   stdout: {"kind":"status","state":"connecting|connected|disconnected","detail":"...","host":"...","port":5500}
+ *           {"kind":"message","msg":{...bản tin server gửi...}}
+ *           {"kind":"ping","ms":24}   thời gian từ lúc gửi PING tới lúc nhận PONG
  *
- * Việc bsnet tự làm (mục 19 - kết nối lại):
- *   - một vòng select() theo dõi cùng lúc stdin và socket, có timeout cho các hạn chót
- *   - PING mỗi 5 giây; quá 15 giây không nhận được gì -> coi như mất kết nối
- *   - mất kết nối thì tự kết nối lại, chờ tăng dần 1s, 2s, 4s, 8s, tối đa 10s
- *   - nhớ session_id sau AUTH_LOGIN; kết nối lại xong thì tự gửi AUTH_RESUME
- *   - PONG không chuyển lên giao diện
- *
- * Electron đóng stdin (thoát app) -> bsnet đóng socket và kết thúc.
+ * Gửi PING mỗi 5 giây, quá 15 giây không nhận được gì thì coi như mất kết nối.
+ * Mất kết nối thì tự kết nối lại (chờ 1s, 2s, 4s, 8s, tối đa 10s) và gửi AUTH_RESUME
+ * để vào lại phiên cũ. Electron đóng stdin thì chương trình kết thúc.
  */
 #include <errno.h>
 #include <signal.h>
@@ -45,8 +37,6 @@
 /* Một dòng từ stdin = một bản tin JSON, dài tối đa MAX_PAYLOAD_SIZE */
 #define LINE_BUF_SIZE (MAX_PAYLOAD_SIZE + 2)
 
-/* ---------- Trạng thái của chương trình ---------- */
-
 static const char *g_host = "127.0.0.1";
 static const char *g_port = "5500";
 
@@ -57,6 +47,8 @@ static long long g_reconnect_at_ms = 0;   /* khi đang CLOSED: lúc thử kết 
 static long long g_connect_deadline_ms = 0; /* khi đang CONNECTING: hết hạn bắt tay */
 static long long g_last_recv_ms = 0;     /* lần cuối nhận được dữ liệu từ server */
 static long long g_next_ping_ms = 0;     /* lúc gửi PING tiếp theo */
+static long long g_ping_sent_ms = 0;     /* lúc gửi PING gần nhất, để tính RTT */
+static int g_ping_req_id = 0;            /* req_id của PING gần nhất */
 
 static char g_session_id[SESSION_ID_MAX] = ""; /* rỗng = chưa đăng nhập */
 static int g_internal_req_id = FIRST_INTERNAL_REQ_ID;
@@ -73,8 +65,6 @@ static long long now_ms(void)
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
-
-/* ---------- Ghi ra stdout cho Electron ---------- */
 
 /* In một object JSON thành một dòng rồi xoá object */
 static void print_line(cJSON *obj)
@@ -109,7 +99,13 @@ static void emit_message(cJSON *msg)
     print_line(obj);
 }
 
-/* ---------- Gửi lên server ---------- */
+static void emit_ping(long long rtt_ms)
+{
+    cJSON *obj = cJSON_CreateObject();
+    cJSON_AddStringToObject(obj, "kind", "ping");
+    cJSON_AddNumberToObject(obj, "ms", (double)rtt_ms);
+    print_line(obj);
+}
 
 /* Đưa payload vào bộ đệm ghi rồi gửi luôn. -1 nếu không gửi được */
 static int send_payload(const char *payload, size_t len)
@@ -129,15 +125,18 @@ static void send_json(cJSON *msg)
     free(text);
 }
 
-static void send_ping(void)
+static void send_ping(long long now)
 {
+    g_ping_sent_ms = now;
+    g_ping_req_id = g_internal_req_id++;
+
     cJSON *msg = cJSON_CreateObject();
     cJSON_AddStringToObject(msg, "type", "PING");
-    cJSON_AddNumberToObject(msg, "req_id", g_internal_req_id++);
+    cJSON_AddNumberToObject(msg, "req_id", g_ping_req_id);
     send_json(msg);
 }
 
-/* Mục 19: kết nối lại xong mà đã đăng nhập trước đó -> xin khôi phục phiên */
+/* Kết nối lại xong mà trước đó đã đăng nhập thì xin khôi phục phiên */
 static void send_auth_resume(void)
 {
     cJSON *msg = cJSON_CreateObject();
@@ -148,13 +147,11 @@ static void send_auth_resume(void)
     send_json(msg);
 }
 
-/* ---------- Kết nối / mất kết nối ---------- */
-
 static void on_connected(long long now)
 {
     g_reconnect_delay_ms = RECONNECT_MIN_MS;
     g_last_recv_ms = now;
-    g_next_ping_ms = now + PING_INTERVAL_MS;
+    g_next_ping_ms = now; /* đo ping ngay khi vừa kết nối */
     emit_status("connected", "");
 
     if (g_session_id[0] != '\0') {
@@ -196,8 +193,6 @@ static void start_connect(long long now)
     }
 }
 
-/* ---------- Bản tin từ server ---------- */
-
 /* Nhớ / xoá session_id theo các phản hồi đăng nhập */
 static void track_session(const cJSON *msg, const char *type)
 {
@@ -211,13 +206,13 @@ static void track_session(const cJSON *msg, const char *type)
         }
     } else if (strcmp(type, "AUTH_LOGOUT") == 0 && ok) {
         g_session_id[0] = '\0';
-    } else if (strcmp(type, "AUTH_RESUME") == 0 && !ok) {
-        g_session_id[0] = '\0'; /* phiên đã hết hạn -> người chơi phải đăng nhập lại */
+    } else if ((strcmp(type, "AUTH_RESUME") == 0 && !ok) || strcmp(type, "SESSION_KICKED") == 0) {
+        g_session_id[0] = '\0'; /* phiên đã hết hạn hoặc bị thiết bị khác thay -> phải đăng nhập lại */
     }
 }
 
 /* Xử lí một bản tin. -1 nếu không phải JSON hợp lệ (giao thức hỏng -> ngắt kết nối) */
-static int handle_server_message(const char *payload)
+static int handle_server_message(const char *payload, long long now)
 {
     cJSON *msg = cJSON_Parse(payload);
     const cJSON *type = cJSON_GetObjectItem(msg, "type");
@@ -227,7 +222,11 @@ static int handle_server_message(const char *payload)
     }
 
     if (strcmp(type->valuestring, "PONG") == 0) {
-        cJSON_Delete(msg); /* PONG chỉ để giữ kết nối, giao diện không cần */
+        const cJSON *req_id = cJSON_GetObjectItem(msg, "req_id");
+        if (cJSON_IsNumber(req_id) && req_id->valueint == g_ping_req_id) {
+            emit_ping(now - g_ping_sent_ms);
+        }
+        cJSON_Delete(msg);
         return 0;
     }
 
@@ -255,7 +254,7 @@ static void on_socket_readable(long long now)
     size_t len = 0;
     int rc;
     while ((rc = conn_extract(&g_conn, g_payload, &len)) == FRAME_OK) {
-        if (handle_server_message(g_payload) < 0) {
+        if (handle_server_message(g_payload, now) < 0) {
             on_lost(now, "ban tin sai dinh dang");
             return;
         }
@@ -264,8 +263,6 @@ static void on_socket_readable(long long now)
         on_lost(now, "ban tin qua lon");
     }
 }
-
-/* ---------- Dòng từ stdin (Electron) ---------- */
 
 static void handle_stdin_line(char *line)
 {
@@ -315,8 +312,6 @@ static int on_stdin_readable(void)
     return 1;
 }
 
-/* ---------- Hạn chót và timeout của select() ---------- */
-
 /* Hạn chót gần nhất cần xử lí, tuỳ trạng thái kết nối */
 static long long next_deadline(void)
 {
@@ -352,14 +347,12 @@ static void handle_timers(long long now)
         if (now - g_last_recv_ms > DEAD_AFTER_MS) {
             on_lost(now, "khong nhan duoc gi qua lau");
         } else if (now >= g_next_ping_ms) {
-            send_ping();
+            send_ping(now);
             g_next_ping_ms = now + PING_INTERVAL_MS;
         }
         break;
     }
 }
-
-/* ---------- Vòng lặp chính ---------- */
 
 int main(int argc, char *argv[])
 {

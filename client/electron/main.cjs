@@ -1,13 +1,10 @@
 /**
- * main.cjs - Electron main process.
+ * Tiến trình chính của Electron: mở cửa sổ, chạy chương trình mạng bsnet (viết bằng C)
+ * và chuyển bản tin giữa giao diện với server:
+ *   renderer --'net:send'--> main --stdin--> bsnet --TCP--> server
+ *   server --TCP--> bsnet --stdout--> main --'net:message'--> renderer
  *
- * Hai việc:
- *   1. Mở cửa sổ theo khung thiết kế Figma 1440 × 1000.
- *   2. Chạy chương trình mạng viết bằng C (netc/bin/bsnet) và làm cầu nối IPC:
- *        renderer --'net:send'--> main --stdin--> bsnet --TCP--> server
- *        server --TCP--> bsnet --stdout--> main --'net:message'--> renderer
- *
- * Địa chỉ server: biến môi trường BATTLESHIP_HOST / BATTLESHIP_PORT
+ * Địa chỉ server lấy từ biến môi trường BATTLESHIP_HOST / BATTLESHIP_PORT
  * (mặc định 127.0.0.1:5500).
  */
 'use strict';
@@ -16,7 +13,7 @@ const path = require('node:path');
 const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const { CNetClient } = require('./net/cNetClient.cjs');
 
-// Khung thiết kế Figma: 1440 × 1000
+// Kích thước theo thiết kế Figma: 1440 × 1000
 const DESIGN_WIDTH = 1440;
 const DESIGN_HEIGHT = 1000;
 

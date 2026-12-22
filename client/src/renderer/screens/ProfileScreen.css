@@ -1,4 +1,4 @@
-/* "14 · Hồ sơ cá nhân" */
+/* Màn Hồ sơ cá nhân */
 .profile-card {
   background: var(--color-mint);
 }
@@ -41,7 +41,7 @@
 }
 
 .profile-card__elo-label {
-  margin-top: -1.27px; /* y 66 */
+  margin-top: -1.27px; /* y = 66 theo Figma */
   font-size: 11px;
   font-weight: 800;
   color: var(--color-teal-ink);
@@ -145,7 +145,7 @@
 }
 
 .profile-tile__label {
-  margin-top: 9.14px; /* y 74 */
+  margin-top: 9.14px; /* y = 74 theo Figma */
   font-size: 13px;
   font-weight: 800;
   color: var(--color-ink-body);

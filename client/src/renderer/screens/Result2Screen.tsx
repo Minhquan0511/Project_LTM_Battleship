@@ -11,10 +11,7 @@ export type Result2Kind = 'win' | 'ai-win' | 'loss' | 'surrender';
 interface Config {
   won: boolean;
   title: string;
-  /** Figma đặt tiêu đề tại x cố định (khung 56) hoặc canh giữa */
-  titleX?: number;
   subtitle: string;
-  subX: number;
   mode: string;
   opponent: string;
   score: string;
@@ -27,9 +24,7 @@ const CONFIG: Record<Result2Kind, Config> = {
   win: {
     won: true,
     title: 'CHIẾN THẮNG!',
-    titleX: 410,
     subtitle: 'Bạn đã đánh chìm toàn bộ hạm đội của Kraken. Một trận đấu tuyệt vời!',
-    subX: 453.5,
     mode: 'TRẬN ONLINE · BS2048 · ĐÃ KẾT THÚC',
     opponent: 'Kraken',
     score: '5   :   1',
@@ -41,7 +36,6 @@ const CONFIG: Record<Result2Kind, Config> = {
     won: true,
     title: 'CHIẾN THẮNG · HOA TIÊU AI',
     subtitle: 'Bạn đã thắng trận tập. Kết quả AI0086 đã được lưu vào lịch sử.',
-    subX: 453.5,
     mode: 'TRẬN AI0086  ·  TRUNG BÌNH',
     opponent: 'Hoa tiêu · AI',
     score: '5   :   1',
@@ -53,7 +47,6 @@ const CONFIG: Record<Result2Kind, Config> = {
     won: false,
     title: 'THẤT BẠI',
     subtitle: 'Kraken đã đánh chìm toàn bộ hạm đội của bạn. Đừng bỏ cuộc nhé!',
-    subX: 470.5,
     mode: 'TRẬN ONLINE · BS2048 · ĐÃ KẾT THÚC',
     opponent: 'Kraken',
     score: '1   :   5',
@@ -65,7 +58,6 @@ const CONFIG: Record<Result2Kind, Config> = {
     won: false,
     title: 'THẤT BẠI',
     subtitle: 'Bạn đã đầu hàng BS2048. Máy chủ đã xác nhận và lưu kết quả thua.',
-    subX: 470.5,
     mode: 'TRẬN ONLINE · BS2048 · ĐÃ KẾT THÚC',
     opponent: 'Kraken',
     score: '1   :   1',
@@ -87,12 +79,6 @@ const CONFETTI: Array<[number, number, number, number, string]> = [
 ];
 
 const STAT_LABELS = ['Thời gian trận', 'Phát bắn', 'Tỉ lệ bắn trúng', 'Tàu sống sót'];
-const STAT_X: Array<[number, number]> = [
-  [63, 61.5],
-  [86, 76],
-  [74, 59.5],
-  [73.5, 65],
-];
 
 const fmtElo = (n: number) => n.toLocaleString('vi-VN');
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
@@ -128,7 +114,6 @@ function liveConfig(m: LiveMatch, me: LiveUser): Config & { meName: string; eloS
     won: r.won,
     title: r.won ? (m.isAi ? `CHIẾN THẮNG · ${(aiInfo?.name ?? 'Máy').toUpperCase()} AI` : 'CHIẾN THẮNG!') : 'THẤT BẠI',
     subtitle,
-    subX: 0,
     mode: m.isAi ? `TRẬN ${m.code}  ·  ${(aiInfo?.level ?? '').toUpperCase()}` : `TRẬN ONLINE · ${m.code} · ĐÃ KẾT THÚC`,
     opponent: opp,
     score: `${myScore}   :   ${theirScore}`,
@@ -143,7 +128,7 @@ function liveConfig(m: LiveMatch, me: LiveUser): Config & { meName: string; eloS
   };
 }
 
-/** "56 · Chiến thắng", "39 · Kết quả trận AI", "64 · Thất bại", "68 · Kết quả · Đầu hàng" */
+/** Màn kết quả: chiến thắng, thất bại, trận AI, đầu hàng */
 export function Result2Screen({ kind, onNavigate, live = false }: { kind: Result2Kind; onNavigate: (s: Screen) => void; live?: boolean }) {
   const user = useSession((s) => s.user);
   const match = useSession((s) => s.match);
@@ -170,15 +155,15 @@ export function Result2Screen({ kind, onNavigate, live = false }: { kind: Result
           <img src={icons.lifebuoy} width={88} height={88} alt="" />
         </span>
       )}
-      <h1 className="abs display r2__title" style={c.titleX ? at(c.titleX, 181) : at(48, 181, 1344, undefined, { textAlign: 'center' })}>
+      <h1 className="abs display r2__title" style={at(48, 181, 1344, undefined, { textAlign: 'center' })}>
         {c.title}
       </h1>
-      <p className="abs r2__sub" style={real ? at(48, 246, 1344, undefined, { textAlign: 'center' }) : at(c.subX, 246)}>
+      <p className="abs r2__sub" style={at(48, 246, 1344, undefined, { textAlign: 'center' })}>
         {c.subtitle}
       </p>
 
       <section className="panel r2__summary" style={at(272, 297, 896, 307)}>
-        <span className="r2__mode" style={at(328, 16, 236, 28, real ? { paddingLeft: 0, textAlign: 'center' } : undefined)}>
+        <span className="r2__mode" style={at(328, 16, 236, 28)}>
           {c.mode}
         </span>
         <span className={`abs display r2__name${c.won ? ' is-winner' : ''}`} style={at(53, 65)}>
@@ -187,25 +172,25 @@ export function Result2Screen({ kind, onNavigate, live = false }: { kind: Result
         <span className={`abs r2__tag${c.won ? ' is-winner' : ''}`} style={at(53, 106)}>
           {c.won ? 'NGƯỜI CHIẾN THẮNG' : 'HẸN PHỤC THÙ NHÉ!'}
         </span>
-        <span className={`abs display r2__name${c.won ? '' : ' is-winner'}`} style={at(697, 65)}>
+        <span className={`abs display r2__name${c.won ? '' : ' is-winner'}`} style={{ right: 53, top: 65 }}>
           {c.opponent}
         </span>
-        <span className={`abs r2__tag${c.won ? ' is-muted' : ' is-winner'}`} style={at(675, 106)}>
+        <span className={`abs r2__tag${c.won ? ' is-muted' : ' is-winner'}`} style={{ right: 53, top: 106 }}>
           {c.won ? 'HẸN PHỤC THÙ NHÉ!' : 'NGƯỜI CHIẾN THẮNG'}
         </span>
-        <span className="abs display r2__score" style={at(387.5, 56)}>
+        <span className="abs display r2__score" style={at(0, 56, 892, undefined, { textAlign: 'center' })}>
           {c.score}
         </span>
-        <span className="abs r2__score-label" style={at(383.5, 120)}>
+        <span className="abs r2__score-label" style={at(0, 120, 892, undefined, { textAlign: 'center' })}>
           CHIẾN HẠM ĐÃ ĐÁNH CHÌM
         </span>
         <hr className="r2__rule" style={at(26, 154, 840, 1)} />
         {c.stats.map((v, i) => (
-          <div key={STAT_LABELS[i]} style={at(26 + i * 212, 179, 204, 100)}>
-            <span className="abs display r2__stat" style={at(STAT_X[i][0], 3)}>
+          <div key={STAT_LABELS[i]} style={at(26 + i * 212, 179, 204, 100, { textAlign: 'center' })}>
+            <span className="abs display r2__stat" style={at(0, 3, 204)}>
               {v}
             </span>
-            <span className="abs r2__stat-label" style={at(STAT_X[i][1], 53)}>
+            <span className="abs r2__stat-label" style={at(0, 53, 204)}>
               {STAT_LABELS[i]}
             </span>
           </div>
@@ -217,7 +202,7 @@ export function Result2Screen({ kind, onNavigate, live = false }: { kind: Result
           <span className="abs" style={{ ...at(22, 10), fontSize: 16 }}>
             {isAi ? 'TRẬN AI · KHÔNG TÍNH ELO' : 'KẾT QUẢ TỪ MÁY CHỦ'}
           </span>
-          <span className="abs display" style={{ ...at(388, 10), fontSize: 23, whiteSpace: 'pre' }}>
+          <span className="abs display" style={{ right: 22, top: 22, fontSize: 23, whiteSpace: 'pre' }}>
             {real ? real.eloSaved : isAi ? '1.240 → 1.240  ·  0 ELO' : '1.240 → 1.259  ·  +19 ELO'}
           </span>
           <span className="abs" style={{ ...at(22, 46), fontSize: 16 }}>
@@ -233,12 +218,12 @@ export function Result2Screen({ kind, onNavigate, live = false }: { kind: Result
             {real ? real.note : kind === 'surrender' ? 'Lý do kết thúc: Đầu hàng' : 'Kết quả trận đã được lưu.'}
           </span>
           <span className="r2__elo-box" style={at(419, 15, 189, 50)}>
-            <span className="abs" style={{ ...at(32, 10), fontSize: 18, color: '#b8644d' }}>
+            <span style={{ fontSize: 18, color: '#b8644d' }}>
               {real ? real.eloDelta : '−13 ELO'}
             </span>
           </span>
           <span className="r2__elo-box" style={at(626, 15, 244, 50)}>
-            <span className="abs" style={{ ...at(30, 11), fontSize: 16, color: '#558f96' }}>
+            <span style={{ fontSize: 16, color: '#558f96' }}>
               {real ? real.eloRange : '1.240 → 1.227 ELO'}
             </span>
           </span>
@@ -250,7 +235,7 @@ export function Result2Screen({ kind, onNavigate, live = false }: { kind: Result
           key={label}
           type="button"
           className={`r2__btn is-${['primary', 'plain', 'mint'][i]}`}
-          style={at([362, 664, 904][i], 746, [282, 220, 174][i], 54, { paddingLeft: [66, 58.5, 36.5][i] })}
+          style={at([362, 664, 904][i], 746, [282, 220, 174][i], 54)}
           onClick={actions[i]}
         >
           {label}

@@ -1,14 +1,9 @@
 /*
- * conn.h - Quản lí các kết nối TCP của client.
+ * Quản lí các kết nối TCP của client.
  *
- * Mỗi client có:
- *   - bộ đệm đọc cố định: dữ liệu nhận được được nối vào đây, sau đó
- *     framing.c cắt ra từng bản tin hoàn chỉnh (xử lí bản tin bị chia nhỏ
- *     hoặc nhiều bản tin dính liền).
- *   - bộ đệm ghi động: send() có thể chỉ gửi được một phần, phần còn lại
- *     nằm trong out_buf và được gửi tiếp khi select() báo socket ghi được.
- *
- * Bảng client được đánh chỉ số theo fd nên tra cứu O(1).
+ * Mỗi client có một bộ đệm đọc để gom dữ liệu cho đủ một bản tin, và một
+ * bộ đệm ghi để giữ phần dữ liệu send() chưa gửi hết.
+ * Bảng client dùng fd làm chỉ số nên tìm rất nhanh.
  */
 #ifndef CONN_H
 #define CONN_H

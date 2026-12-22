@@ -1,5 +1,5 @@
 /*
- * framing.c - Tách / đóng gói bản tin "4 byte độ dài + JSON".
+ * Tách / đóng gói bản tin "4 byte độ dài + JSON".
  */
 #include <stdint.h>
 #include <stdlib.h>

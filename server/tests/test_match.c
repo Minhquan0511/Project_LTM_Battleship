@@ -1,12 +1,11 @@
 /*
- * test_match.c - Kiểm thử phần của Trâm: trận đấu, lưu trận, lịch sử,
- *                đầu hàng, tái đấu, mất kết nối, đồng hồ lượt, đấu máy.
+ * Test trận đấu, lưu trận, lịch sử, đầu hàng, tái đấu, mất kết nối,
+ * đồng hồ lượt và đấu với máy.
  *
  * Chạy: make test_match
  *
- * Không cần mạng: gọi thẳng các handler trong match.c với client giả
- * (tests/fakes.c), rồi đọc "hộp thư" xem server đã gửi gì. Dữ liệu SQLite
- * nằm trong bộ nhớ (":memory:"), chạy xong là mất.
+ * Không cần mạng: gọi thẳng các handler với client giả (tests/fakes.c) rồi đọc
+ * hộp thư xem server đã gửi gì. Database nằm trong bộ nhớ, chạy xong là mất.
  */
 #include <stdio.h>
 #include <string.h>
@@ -28,8 +27,6 @@ static int g_failed = 0;
             printf("  FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond);  \
         }                                                             \
     } while (0)
-
-/* ---------- Tiện ích đọc bản tin ---------- */
 
 static const cJSON *get(const cJSON *obj, const char *key)
 {
@@ -60,8 +57,6 @@ static int is_ok(fake_client_t *fc, const char *type)
 {
     return cJSON_IsTrue(get(fake_last(fc, type), "ok"));
 }
-
-/* ---------- Gửi yêu cầu giả ---------- */
 
 static int g_req_id = 1;
 
@@ -102,7 +97,7 @@ static void fire(fake_client_t *fc, int match_id, int move_no, int row, int col)
     send_req(fc, handle_game_fire, "GAME_FIRE", buf);
 }
 
-/* ---------- Chuẩn bị: cấu hình, database trong bộ nhớ, 3 người chơi ---------- */
+/* Cấu hình, database trong bộ nhớ và 3 người chơi giả */
 
 static fake_client_t *A;
 static fake_client_t *B;
@@ -130,8 +125,6 @@ static void setup(void)
     sb = session_create(2, "quan", 1000, &B->client);
     session_create(3, "nguoingoai", 1000, &C->client);
 }
-
-/* ================================================================== */
 
 /* Trả về match_id của trận vừa chơi xong */
 static int test_full_match(void)

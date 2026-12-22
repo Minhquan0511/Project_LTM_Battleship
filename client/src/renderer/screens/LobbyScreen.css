@@ -1,4 +1,4 @@
-/* "02 · Sảnh chơi" */
+/* Màn Sảnh chơi */
 .lobby__head {
   display: flex;
   justify-content: space-between;
@@ -14,10 +14,10 @@
   grid-template-columns: 960px 352px;
   column-gap: 32px;
   align-items: start;
-  margin-top: 24.54px; /* y 142 */
+  margin-top: 24.54px; /* y = 142 theo Figma */
 }
 
-/* ---- Bộ lọc phòng ---- */
+/* Bộ lọc phòng */
 .lobby__filters {
   height: 62px;
   display: flex;
@@ -32,13 +32,10 @@
   display: flex;
 }
 
-/* Tab đang chọn 122px (chữ lệch 15px); tab còn lại 159px (chữ lệch 23px) */
 .lobby__tab {
   width: 159px;
   height: 42px;
-  padding-left: 23px;
   border-radius: 12px;
-  text-align: left;
   font-size: 14px;
   font-weight: 700;
   color: #668499;
@@ -47,7 +44,6 @@
 
 .lobby__tab.is-active {
   width: 122px;
-  padding-left: 15px;
   background: #dcf5f0;
   font-weight: 800;
   color: #137f78;
@@ -90,11 +86,11 @@
   color: var(--color-ink-muted);
 }
 
-/* ---- Đầu cột: x 70 · 457 · 635 ---- */
+/* Đầu cột: x 70 · 457 · 635 */
 .lobby__columns {
   display: grid;
   grid-template-columns: 387px 178px auto;
-  margin-top: 25px; /* y 229 */
+  margin-top: 25px; /* y = 229 theo Figma */
   padding-left: 22px;
   font-size: 10px;
   font-weight: 800;
@@ -103,7 +99,7 @@
 
 .lobby__list {
   list-style: none;
-  margin: 14.36px 0 0; /* y 257 */
+  margin: 14.36px 0 0; /* y = 257 theo Figma */
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -116,7 +112,7 @@
   color: var(--color-ink-muted);
 }
 
-/* ---- Hàng phòng: 960 × 94 ---- */
+/* Hàng phòng: 960 × 94 */
 .room {
   height: 94px;
   display: grid;
@@ -170,7 +166,7 @@
   height: 30px;
   display: flex;
   align-items: center;
-  padding-left: 13px;
+  justify-content: center;
   border-radius: 15px;
   font-size: 12px;
   font-weight: 800;
@@ -200,12 +196,12 @@
   color: var(--color-teal-ink);
 }
 
-/* ---- Phân trang ---- */
+/* Phân trang */
 .lobby__pager {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 37px; /* y 718 */
+  margin-top: 37px; /* y = 718 theo Figma */
   padding: 0 8px 0 2px;
   font-size: 13px;
 }
@@ -236,7 +232,7 @@
   border-color: var(--color-teal);
 }
 
-/* ---- Cột phải ---- */
+/* Cột phải */
 .lobby__side {
   display: flex;
   flex-direction: column;
@@ -259,19 +255,19 @@
 }
 
 .lobby-card__title-lg {
-  margin-top: 14px; /* y 58 */
+  margin-top: 14px; /* y = 58 theo Figma */
   font-size: 26px;
 }
 
 .lobby-card__quick-text {
-  margin-top: 2.35px; /* y 102 */
+  margin-top: 2.35px; /* y = 102 theo Figma */
   font-size: 15px;
   color: #7d744f;
   white-space: nowrap;
 }
 
 .lobby-card__quick-btn {
-  margin-top: 27.08px; /* y 170 */
+  margin-top: 27.08px; /* y = 170 theo Figma */
 }
 
 .lobby-card--mission {
@@ -289,7 +285,7 @@
   display: grid;
   grid-template-columns: 258px auto; /* "1 / 3" tại x 280 */
   align-items: start;
-  margin-top: 11.55px; /* y 68 */
+  margin-top: 11.55px; /* y = 68 theo Figma */
   font-weight: 800;
 }
 
@@ -305,7 +301,7 @@
 .mission__bar {
   width: 304px;
   height: 12px;
-  margin-top: 14.54px; /* y 103 */
+  margin-top: 14.54px; /* y = 103 theo Figma */
   background: #e6f3f8;
   border-radius: 6px;
 }
@@ -322,7 +318,7 @@
   display: grid;
   grid-template-columns: 184px auto; /* "+150 xu" tại x 206 */
   align-items: center;
-  margin-top: 23px; /* y 138 */
+  margin-top: 23px; /* y = 138 theo Figma */
   font-size: 12px;
 }
 
@@ -347,7 +343,7 @@
 .code__row {
   display: flex;
   gap: 12px;
-  margin-top: 14.36px; /* y 64 */
+  margin-top: 14.36px; /* y = 64 theo Figma */
 }
 
 .code__input {
@@ -374,7 +370,7 @@
 }
 
 .code__hint {
-  margin-top: 14px; /* y 126 */
+  margin-top: 14px; /* y = 126 theo Figma */
   font-size: 11px;
   color: var(--color-ink-muted);
 }

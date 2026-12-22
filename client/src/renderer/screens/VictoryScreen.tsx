@@ -9,7 +9,7 @@ import './VictoryScreen.css';
 
 const fmt = (n: number) => n.toLocaleString('vi-VN');
 
-// Giá trị đúng như khung "06 · Kết quả chiến thắng"
+// Dữ liệu mẫu cho màn chiến thắng
 const DESIGN_RESULT: MatchResult = {
   winner: 'player',
   durationSec: 9 * 60 + 48,
@@ -32,7 +32,7 @@ const CONFETTI: Array<[number, number, number, string]> = [
   [1195.3, 710.9, 8, '#ffd35a'],
 ];
 
-/** Giá trị đúng như khung "20 · Kết quả thua trận" */
+/** Dữ liệu mẫu cho màn thua trận */
 export const DESIGN_DEFEAT: MatchResult = {
   winner: 'enemy',
   durationSec: 9 * 60 + 48,
@@ -52,7 +52,7 @@ export function VictoryScreen({
   result: MatchResult | null;
   playerName: string;
   onNavigate: (s: Screen) => void;
-  /** Khung 18: Kraken gửi lời mời tái đấu */
+  /** Hiện lời mời tái đấu của Kraken */
   rematchInvite?: boolean;
 }) {
   const [invite, setInvite] = useState(rematchInvite);

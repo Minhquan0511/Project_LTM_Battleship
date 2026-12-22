@@ -91,8 +91,8 @@ Kết nối TCP, mỗi bản tin gồm:
 | Bản tin | `data` gửi | Phản hồi `data` | Lỗi |
 |---|---|---|---|
 | `AUTH_REGISTER` | `username, password, confirm_password` | `{user_id}` | `USERNAME_EXISTS`, `INVALID_ACCOUNT_DATA` |
-| `AUTH_LOGIN` | `username, password` | `{session_id, user_id, username, elo}`. Nếu nhận lại phiên đang mất kết nối giữa trận thì có thêm `state` và sau đó là `MATCH_SYNC` | `INVALID_CREDENTIALS`, `ALREADY_LOGGED_IN` |
-| `AUTH_LOGOUT` | – | `{}` (đang trong trận thì xử thua như đầu hàng) | – |
+| `AUTH_LOGIN` | `username, password` | `{session_id, user_id, username, elo}`. Nếu tài khoản đã có phiên thì thiết bị mới nhận luôn phiên đó (`session_id` mới, có thêm `state`, đang trong trận thì gửi tiếp `MATCH_SYNC`), thiết bị cũ nhận `SESSION_KICKED` | `INVALID_CREDENTIALS` |
+| `AUTH_LOGOUT` | – | `{}` (đang trong trận thì giữ trận chờ đăng nhập lại, như mất kết nối) | – |
 | `AUTH_RESUME` | `session_id` | `{user_id, username, elo, state}`, sau đó là `MATCH_SYNC` nếu `state` là `IN_GAME` hoặc `PLACING_SHIPS` | `INVALID_SESSION` |
 | `ACCOUNT_GET_PROFILE` | – | `{user_id, username, elo, wins, losses, rank}` | – |
 
@@ -159,7 +159,7 @@ Phản hồi `HISTORY_GET` (dùng cho màn xem lại):
 | `MATCH_SYNC` | xem bên dưới |
 | `MATCH_END` | `{match_id, winner_id, loser_id, reason, elo_change: {"<user_id>": delta}}`. `reason`: `ALL_SHIPS_SUNK`, `SURRENDER`, `RECONNECT_TIMEOUT`, `TURN_TIMEOUT_LIMIT` |
 | `REMATCH_RECEIVED` | `{match_id, from_user_id, from_username, from_elo}` |
-| `SESSION_KICKED` | `{}` |
+| `SESSION_KICKED` | `{}`. Tài khoản vừa đăng nhập ở thiết bị khác; kết nối vẫn mở nhưng coi như chưa đăng nhập |
 
 `MATCH_SYNC` gửi cho người vừa kết nối lại. Tuyệt đối **không** chứa tàu đối thủ chưa chìm.
 

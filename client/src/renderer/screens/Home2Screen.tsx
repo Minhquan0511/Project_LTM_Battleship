@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { icons } from '../assets';
 import { HeroShip } from '../components/HeroShip';
 import type { LobbyPlayer, ServerPlayerState } from '../net/protocol';
-import { challenge, refreshLobby, showToast, useSession } from '../net/session';
+import { challenge, challengeNearest, refreshLobby, useSession } from '../net/session';
 import type { Screen } from '../screenIds';
 import { at } from '../styles/at';
 import './Home2Screen.css';
@@ -37,9 +37,7 @@ const MODES = [
   { title: 'Đấu với AI', desc: 'Luyện chiến thuật cùng đối thủ máy.', action: 'Bắt đầu đấu AI  →', tone: '#eae7ff', icon: icons.modeAi, to: 'ai-difficulty' },
 ] as const;
 
-/**
- * "24 · Sảnh chính đầy đủ" và "66 · Về sảnh sau chiến thắng".
- */
+/** Sảnh chính; afterWin = vừa thắng trận trở về */
 export function Home2Screen({ onNavigate, afterWin = false, live = false }: { onNavigate: (s: Screen) => void; afterWin?: boolean; live?: boolean }) {
   const [query, setQuery] = useState('');
   const [sortDesc, setSortDesc] = useState(true);
@@ -57,7 +55,7 @@ export function Home2Screen({ onNavigate, afterWin = false, live = false }: { on
           .filter((p) => p.user_id !== user?.user_id)
           .map((p) => ({ name: p.username, elo: p.elo, status: availabilityOf(p.state), raw: p }))
           // người có thể thách đấu lên đầu, sau đó theo ELO
-          .sort((a, b) => Number(b.status === 'online') - Number(a.status === 'online') || b.elo - a.elo)
+          .sort((a, b) => Number(b.status === 'online') - Number(a.status === 'online') || (sortDesc ? b.elo - a.elo : a.elo - b.elo))
       : [
           { name: 'Kraken', elo: afterWin ? 1296 : 1315, status: 'online' },
           { name: 'Cánh Buồm', elo: 1260, status: 'waiting' },
@@ -67,14 +65,12 @@ export function Home2Screen({ onNavigate, afterWin = false, live = false }: { on
     const q = query.trim().toLowerCase();
     const filtered = list.filter((p) => p.name.toLowerCase().includes(q));
     // Thiết kế giữ người có thể thách đấu lên đầu; nút sắp xếp đảo thứ tự ELO cho các hàng còn lại
-    // Khung danh sách chỉ đủ chỗ cho 4 hàng
-    return (sortDesc ? filtered : [...filtered].reverse()).slice(0, 4);
+    return live || sortDesc ? filtered : [...filtered].reverse();
   }, [afterWin, query, sortDesc, live, lobby, user]);
 
   const name = live && user ? user.username : 'Minh Anh';
   const openMode = (to: Screen) => {
-    // Ghép trận ngẫu nhiên chưa có trong bảng tính năng của server
-    if (live && to === 'matchmaking') showToast('Máy chủ chưa hỗ trợ ghép trận ngẫu nhiên. Hãy mời một đối thủ nhé!', 'info');
+    if (live && to === 'matchmaking') challengeNearest();
     else onNavigate(to);
   };
 
@@ -132,36 +128,38 @@ export function Home2Screen({ onNavigate, afterWin = false, live = false }: { on
         <button type="button" className="h2-btn" style={at(1020, 74, 298, 44, { background: '#fff3cf' })} onClick={() => onNavigate('challenges')}>
           {`${live ? inviteCount : 3} lời mời đang chờ  →`}
         </button>
-        {players.map((p, i) => (
-          <div key={p.name} className="h2-row" style={at(22, 142 + i * 64, 1296, 58, { background: i % 2 ? '#f0faff' : '#ffffff' })}>
-            <span className="h2-avatar" style={at(10, 11)}>
-              <img src={icons.captain} width={22} height={22} alt="" />
-            </span>
-            <span className="abs display h2-row__name" style={at(62, 17)}>
-              {p.name}
-            </span>
-            <span className="abs h2-text" style={at(332, 18)}>
-              ELO {p.elo}
-            </span>
-            <span className="abs h2-text" style={at(530, 18)}>
-              {STATUS[p.status]}
-            </span>
-            {p.status === 'online' ? (
-              <button
-                type="button"
-                className="h2-btn"
-                style={at(1050, 7, 230, 44, { background: '#ffd85a' })}
-                onClick={() => (p.raw ? challenge(p.raw) : onNavigate('challenge-sent'))}
-              >
-                Thách đấu {p.name}
-              </button>
-            ) : (
-              <button type="button" className="h2-btn is-disabled" style={at(1050, 7, 230, 44)} disabled>
-                Không khả dụng
-              </button>
-            )}
-          </div>
-        ))}
+        <div className="h2-rows" style={at(22, 142, 1300, 256)}>
+          {players.map((p, i) => (
+            <div key={p.raw?.user_id ?? p.name} className="h2-row" style={at(0, i * 64, 1296, 58, { background: i % 2 ? '#f0faff' : '#ffffff' })}>
+              <span className="h2-avatar" style={at(10, 11)}>
+                <img src={icons.captain} width={22} height={22} alt="" />
+              </span>
+              <span className="abs display h2-row__name" style={at(62, 17)}>
+                {p.name}
+              </span>
+              <span className="abs h2-text" style={at(332, 18)}>
+                ELO {p.elo}
+              </span>
+              <span className="abs h2-text" style={at(530, 18)}>
+                {STATUS[p.status]}
+              </span>
+              {p.status === 'online' ? (
+                <button
+                  type="button"
+                  className="h2-btn"
+                  style={at(1050, 7, 230, 44, { background: '#ffd85a' })}
+                  onClick={() => (p.raw ? challenge(p.raw) : onNavigate('challenge-sent'))}
+                >
+                  Thách đấu {p.name}
+                </button>
+              ) : (
+                <button type="button" className="h2-btn is-disabled" style={at(1050, 7, 230, 44)} disabled>
+                  Không khả dụng
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
         {live && players.length === 0 && (
           <p className="abs h2-text" style={at(22, 160)}>
             {query ? `Không tìm thấy thuyền trưởng “${query}”.` : 'Chưa có thuyền trưởng nào khác online. Mở thêm một cửa sổ app để thử nhé!'}

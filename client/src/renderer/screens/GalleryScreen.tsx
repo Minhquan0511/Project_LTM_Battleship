@@ -2,7 +2,7 @@ import { ROUTES } from '../routes';
 import type { Screen } from '../screenIds';
 import './GalleryScreen.css';
 
-/** Danh mục toàn bộ màn hình theo số khung Figma – để duyệt thiết kế nhanh. */
+/** Danh sách toàn bộ màn hình theo số khung Figma, để xem nhanh thiết kế */
 export function GalleryScreen({ onOpen }: { onOpen: (s: Screen) => void }) {
   const items = (Object.keys(ROUTES) as Screen[])
     .filter((id) => ROUTES[id]?.frame !== null)

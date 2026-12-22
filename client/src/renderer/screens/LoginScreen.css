@@ -1,4 +1,4 @@
-/* "08 / 41 · Đăng nhập" – cột giới thiệu x 64, thẻ đăng nhập x 792 · y 62 */
+/* Màn Đăng nhập: cột giới thiệu x = 64, thẻ đăng nhập x = 792, y = 62 */
 .login {
   display: grid;
   grid-template-columns: 586px 560px;
@@ -17,7 +17,6 @@
 .login__chip {
   width: 226px;
   height: 31px;
-  padding-left: 12px;
   background: var(--color-mint);
   border-radius: 16px;
   font-size: 10px;
@@ -25,13 +24,13 @@
 }
 
 .login__title {
-  margin-top: 18px; /* y 113 */
+  margin-top: 18px; /* y = 113 theo Figma */
   font-size: 49px;
   line-height: 56px;
 }
 
 .login__lead {
-  margin: 27px 0 0 2px; /* y 252, x 66 */
+  margin: 27px 0 0 2px; /* x = 66, y = 252 theo Figma */
   font-size: 18px;
   font-weight: 400;
   color: var(--color-ink-body);
@@ -39,16 +38,16 @@
 }
 
 .login__art {
-  margin: 42.9px 0 0 7px; /* y 344, x 71 */
+  margin: 42.9px 0 0 7px; /* x = 71, y = 344 theo Figma */
 }
 
 .login__session-note {
   width: 586px;
   height: 46px;
-  margin-top: 40.68px; /* y 755 */
+  margin-top: 40.68px; /* y = 755 theo Figma */
   display: flex;
   align-items: center;
-  padding-left: 16px;
+  justify-content: center;
   background: var(--color-surface);
   border: 2px solid #d0e7f0;
   border-radius: 14px;
@@ -56,14 +55,14 @@
   color: var(--color-ink-body);
 }
 
-/* ---- Thẻ đăng nhập ---- */
+/* Thẻ đăng nhập */
 .login-card {
-  height: 663px;
+  height: 553px;
   margin-top: 62px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 22px 0 0 30px;
+  padding: 22px 0 0 42px;
   background: var(--color-surface);
   border: 2px solid var(--color-ink);
   border-radius: 26px;
@@ -74,20 +73,20 @@
 }
 
 .login-card__subtitle {
-  margin-top: 1.74px; /* y 75 */
+  margin-top: 1.74px; /* y = 75 theo Figma */
   font-size: 15px;
   color: var(--color-ink-muted);
 }
 
 .login-card__label {
-  margin-top: 25.54px; /* y 121 */
+  margin-top: 25.54px; /* y = 121 theo Figma */
   font-size: 13px;
   font-weight: 800;
   color: var(--color-ink-label);
 }
 
 .login-card__label--second {
-  margin-top: 31px; /* y 227 */
+  margin-top: 31px; /* y = 227 theo Figma */
 }
 
 .field {
@@ -136,7 +135,7 @@
   border-radius: 6px;
 }
 
-/* Khe 113px giữa ô mật khẩu và nút: ô ghi nhớ (mặc định) hoặc hộp lỗi */
+/* Khe 113px giữa ô mật khẩu và nút, chừa chỗ cho hộp lỗi */
 .login-card__slot {
   height: 113px;
 }
@@ -144,7 +143,7 @@
 .login-card__error {
   width: 472px;
   height: 56px;
-  margin-top: 25px; /* y 327 */
+  margin-top: 25px; /* y = 327 theo Figma */
   padding: 8px 0 0 12px;
   background: var(--color-error-bg);
   border: 2px solid var(--color-error-box-line);
@@ -155,49 +154,9 @@
   white-space: nowrap;
 }
 
-.login-card__remember {
-  margin-top: 33px; /* y 335 */
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 16px;
-  color: var(--color-ink);
-  cursor: pointer;
-}
-
-.login-card__remember input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.login-card__checkbox {
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  background: var(--color-surface);
-  border: 1px solid var(--color-ink);
-  border-radius: 6px;
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--color-teal-ink);
-}
-
-.login-card__remember input:checked + .login-card__checkbox {
-  background: var(--color-mint);
-}
-
-.login-card__remember input:focus-visible + .login-card__checkbox {
-  outline: 3px solid var(--color-teal);
-  outline-offset: 2px;
-}
-
 .login-card__register {
   width: 472px;
-  margin-top: 29px; /* y 494 */
-  padding-left: 96px; /* chữ bắt đầu tại x 128 trong thẻ, như Figma */
-  text-align: left;
+  margin-top: 29px; /* y = 494 theo Figma */
   font-size: 14px;
   font-weight: 800;
   color: var(--color-teal-ink);
@@ -206,16 +165,4 @@
 
 .login-card__register:hover {
   text-decoration: underline;
-}
-
-.login-card__hint {
-  width: 472px;
-  height: 74px;
-  margin-top: 35.9px; /* y 549 */
-  padding: 16px 0 0 14px;
-  background: #edf8fd;
-  border-radius: var(--radius-input);
-  font-size: 13px;
-  color: var(--color-ink-body);
-  white-space: nowrap;
 }

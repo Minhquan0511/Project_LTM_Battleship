@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import type { Screen } from '../screenIds';
 import { boardArt, icons } from '../assets';
-import { Board, CellMark } from '../components/Board';
+import { Board, CellMark, ShotMark } from '../components/Board';
 import { BoardShip } from '../components/Ship';
 import type { Shots } from '../game/battle';
 import { ENEMY_FLEET, SEED_ENEMY_SHOTS, SEED_PLAYER_SHOTS, chooseEnemyShot, fire, formatClock, occupiedCells, shipsAfloat, sunkShips } from '../game/battle';
@@ -52,9 +52,9 @@ interface BattleScreenProps {
   playerName: string;
   onFinish: (r: MatchResult) => void;
   onNavigate?: (s: Screen) => void;
-  /** Khung 17 / 19 / 21: mở sẵn hộp thoại */
+  /** Mở sẵn một hộp thoại */
   initialDialog?: BattleDialog | null;
-  /** Khung 22: đang chọn lại ô F6 đã bắn */
+  /** Đang chọn lại ô F6 đã bắn */
   initialInvalid?: boolean;
 }
 
@@ -69,7 +69,7 @@ export function BattleScreen({ fleet, playerName, onFinish, onNavigate, initialD
   const [enemyShots, setEnemyShots] = useState<Shots>(() => seedShots(fleet, SEED_ENEMY_SHOTS));
   const [turn, setTurn] = useState<'player' | 'enemy'>('player');
   const [turnNumber, setTurnNumber] = useState(18);
-  // F7 như khung 05; khung 22 chọn lại F6 (đã bắn trúng)
+  // Mặc định ngắm F7; initialInvalid thì ngắm F6 (đã bắn trúng)
   const [target, setTarget] = useState<{ col: number; row: number } | null>(initialInvalid ? { col: 5, row: 5 } : { col: 5, row: 6 });
   const [secondsLeft, setSecondsLeft] = useState(24);
   const [elapsed, setElapsed] = useState(6 * 60 + 42);
@@ -235,7 +235,7 @@ export function BattleScreen({ fleet, playerName, onFinish, onNavigate, initialD
       </div>
 
       <div className="battle__body">
-        {/* ---- Biển của bạn ---- */}
+        {/* Biển của bạn */}
         <section className="sea-card">
           <div className="sea-card__head">
             <h2 className="display sea-card__title">Hạm đội của bạn</h2>
@@ -250,22 +250,14 @@ export function BattleScreen({ fleet, playerName, onFinish, onNavigate, initialD
               })}
               {Object.entries(enemyShots).map(([key, res]) => {
                 const [c, r] = key.split(',').map(Number);
-                return res === 'hit' ? (
-                  <CellMark key={key} col={c} row={r} cell={CELL} size={20}>
-                    <img src={boardArt.hitSmall} alt="" />
-                  </CellMark>
-                ) : (
-                  <CellMark key={key} col={c} row={r} cell={CELL} size={6}>
-                    <img src={boardArt.miss} alt="" />
-                  </CellMark>
-                );
+                return <ShotMark key={key} col={c} row={r} cell={CELL} kind={res} />;
               })}
             </Board>
           </div>
           <Legend swatch="#65cfc8" swatchLabel="Tàu của bạn" />
         </section>
 
-        {/* ---- Biển đối thủ ---- */}
+        {/* Biển đối thủ */}
         <section className="sea-card sea-card--enemy">
           <div className="sea-card__head">
             <h2 className="display sea-card__title">{OPPONENT}</h2>
@@ -296,21 +288,8 @@ export function BattleScreen({ fleet, playerName, onFinish, onNavigate, initialD
             >
               {Object.entries(playerShots).map(([key, res]) => {
                 const [c, r] = key.split(',').map(Number);
-                if (res === 'miss')
-                  return (
-                    <CellMark key={key} col={c} row={r} cell={CELL} size={6}>
-                      <img src={boardArt.miss} alt="" />
-                    </CellMark>
-                  );
-                return enemySunk.has(enemyOwner.get(key)!) ? (
-                  <CellMark key={key} col={c} row={r} cell={CELL} size={32} className="board__mark--sunk">
-                    <img src={boardArt.sunk} alt="" />
-                  </CellMark>
-                ) : (
-                  <CellMark key={key} col={c} row={r} cell={CELL} size={24}>
-                    <img src={boardArt.hit} alt="" />
-                  </CellMark>
-                );
+                const kind = res === 'hit' && enemySunk.has(enemyOwner.get(key)!) ? 'sunk' : res;
+                return <ShotMark key={key} col={c} row={r} cell={CELL} kind={kind} />;
               })}
               {target && isPlayerTurn && (
                 <CellMark col={target.col} row={target.row} cell={CELL} size={34} className={`board__mark--target${targetTaken ? ' is-invalid' : ''}`}>
@@ -322,7 +301,7 @@ export function BattleScreen({ fleet, playerName, onFinish, onNavigate, initialD
           <Legend swatch="#ffd35a" swatchLabel="Đang chọn" />
         </section>
 
-        {/* ---- Cột phải ---- */}
+        {/* Cột phải */}
         <aside className="battle__side">
           <section className="match-info">
             <p className="match-info__vs">{`${playerName.toUpperCase()}   vs   ${OPPONENT.toUpperCase()}`}</p>
@@ -373,7 +352,7 @@ export function BattleScreen({ fleet, playerName, onFinish, onNavigate, initialD
           </section>
         </aside>
 
-        {/* ---- Điều khiển khai hỏa ---- */}
+        {/* Điều khiển khai hỏa */}
         <section className={`fire-bar${isPlayerTurn && targetTaken ? ' is-invalid' : ''}`}>
           <div className="fire-bar__target">
             <span className="fire-bar__label">MỤC TIÊU</span>
@@ -467,11 +446,11 @@ export function Legend({ swatch, swatchLabel }: { swatch: string; swatchLabel: s
   return (
     <div className="sea-legend">
       <span className="sea-legend__item">
-        <img src={boardArt.legendHit} width={9} height={9} alt="" />
+        <img src={boardArt.hit} width={14} height={14} alt="" />
         Bắn trúng
       </span>
       <span className="sea-legend__item">
-        <img src={boardArt.miss} width={6} height={6} alt="" />
+        <img src={boardArt.miss} width={12} height={12} alt="" />
         Bắn trượt
       </span>
       <span className="sea-legend__item">

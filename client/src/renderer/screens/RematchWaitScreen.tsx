@@ -5,7 +5,7 @@ import { at } from '../styles/at';
 import { type } from '../styles/type';
 import './V2Common.css';
 
-/** "40 · Tái đấu · Chờ phản hồi" */
+/** Màn chờ đối thủ trả lời lời mời tái đấu */
 export function RematchWaitScreen({ onNavigate, live = false }: { onNavigate: (s: Screen) => void; live?: boolean }) {
   const user = useSession((s) => s.user);
   const match = useSession((s) => s.match);
@@ -50,7 +50,7 @@ export function RematchWaitScreen({ onNavigate, live = false }: { onNavigate: (s
             </span>
           </div>
         ))}
-        <span className="v2-vs" style={at(387, 177, 102, 74, { borderRadius: 22, ...type(34, 40, true), paddingTop: 12 })}>
+        <span className="v2-vs" style={at(387, 177, 102, 74, { borderRadius: 22, ...type(34, 40, true) })}>
           VS
         </span>
         <p className="abs v2-center" style={{ ...at(0, 374, 876), ...type(18, 24) }}>

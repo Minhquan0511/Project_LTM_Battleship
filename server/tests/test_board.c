@@ -1,9 +1,6 @@
 /*
- * test_board.c - Unit test cho game/board.c và game/rules.c.
- *
+ * Test cho game/board.c và game/rules.c.
  * Chạy: make test
- * Các test này sẽ FAIL cho tới khi cài đặt xong các hàm TODO trong
- * board.c / rules.c. Mục tiêu: làm cho tất cả chuyển sang PASS.
  */
 #include <stdio.h>
 

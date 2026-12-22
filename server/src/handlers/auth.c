@@ -1,20 +1,16 @@
 /*
- * auth.c - Đăng kí, đăng nhập, đăng xuất, khôi phục phiên.
- *
- * Người làm: Nguyễn Minh Quân (mục 3, 4)  -  AUTH_RESUME: Đào Bảo Trâm (mục 19)
+ * Đăng kí, đăng nhập, đăng xuất, khôi phục phiên.
  *
  * AUTH_REGISTER {username, password, confirm_password}
  *   -> ok {user_id}  |  lỗi USERNAME_EXISTS, INVALID_ACCOUNT_DATA
  * AUTH_LOGIN {username, password}
- *   -> ok {session_id, user_id, username, elo}
- *   |  lỗi INVALID_CREDENTIALS, ALREADY_LOGGED_IN
- *   Tài khoản đang có phiên mất socket giữa trận (chờ kết nối lại) thì đăng nhập
- *   đúng mật khẩu sẽ nhận lại phiên đó: ok {session_id, ..., state} rồi MATCH_SYNC.
- *   (client tự giữ session_id, xem client/netc/src/main.c)
- * AUTH_LOGOUT {}
+ *   -> ok {session_id, user_id, username, elo}  |  lỗi INVALID_CREDENTIALS
+ *   Tài khoản đã có phiên thì thiết bị mới nhận luôn phiên đó (có thêm state),
+ *   thiết bị cũ nhận SESSION_KICKED.
+ * AUTH_LOGOUT {}: đang trong trận thì giữ trận chờ đăng nhập lại
  * AUTH_RESUME {session_id}
- *   -> ok {user_id, username, elo, state}  rồi gửi tiếp MATCH_SYNC nếu đang trong trận
- *   |  lỗi INVALID_SESSION
+ *   -> ok {user_id, username, elo, state}  |  lỗi INVALID_SESSION
+ * Vào lại phiên khi đang trong trận thì server gửi thêm MATCH_SYNC.
  */
 #include "handlers.h"
 #include "reply.h"
@@ -64,10 +60,9 @@ void handle_auth_register(client_t *c, const char *type, int req_id, cJSON *data
 }
 
 /*
- * Gắn socket c vào phiên s rồi cho người chơi quay lại trận (mục 19, Trâm).
- * Dùng chung cho AUTH_RESUME (có session_id) và AUTH_LOGIN nhận lại phiên
- * đang mất kết nối (có mật khẩu). with_session_id = 1 thì gửi kèm session_id
- * để client nhớ lại (trường hợp AUTH_LOGIN: app đã tắt nên quên mất).
+ * Gắn socket c vào phiên s rồi cho người chơi quay lại trận.
+ * Dùng chung cho AUTH_RESUME và AUTH_LOGIN nhận lại phiên cũ.
+ * with_session_id = 1 thì gửi kèm session_id để client nhớ.
  */
 static void resume_session(client_t *c, session_t *s, const char *type, int req_id, int with_session_id)
 {
@@ -94,12 +89,13 @@ static void resume_session(client_t *c, session_t *s, const char *type, int req_
         match_on_resume(m, s->user_id, timers_now_ms());
     } else {
         s->state = PLAYER_ONLINE;
+        lobby_leave(s->user_id, "LEFT"); /* màn hình mới không biết lời mời cũ */
+        lobby_broadcast_update();
     }
 }
 
 void handle_auth_login(client_t *c, const char *type, int req_id, cJSON *data)
 {
-    if (c->user_id != NO_USER) { auth_error(c, type, req_id, "ALREADY_LOGGED_IN"); return; }
     const char *name = field(data, "username"), *pass = field(data, "password");
     user_record_t user;
     char hash[65];
@@ -112,14 +108,21 @@ void handle_auth_login(client_t *c, const char *type, int req_id, cJSON *data)
         strlen(user.password_hash) != 64 || CRYPTO_memcmp(hash, user.password_hash, 64)) {
         auth_error(c, type, req_id, "INVALID_CREDENTIALS"); return;
     }
+    /* Socket này đang giữ tài khoản khác -> rời tài khoản đó trước */
+    if (c->user_id != NO_USER && c->user_id != user.user_id) {
+        session_on_disconnect(c);
+        c->user_id = NO_USER;
+    }
     session_t *old = session_find_by_user(user.user_id);
     if (old != NULL) {
-        /* Phiên cũ còn socket -> đang dùng ở nơi khác */
-        if (old->client != NULL) {
-            auth_error(c, type, req_id, "ALREADY_LOGGED_IN"); return;
+        /* Đổi session_id để thiết bị cũ không AUTH_RESUME giành lại phiên */
+        if (crypto_random_hex(old->session_id, SESSION_ID_LEN / 2)) {
+            auth_error(c, type, req_id, "INTERNAL_ERROR"); return;
         }
-        /* Mục 19 (Trâm): phiên cũ mất socket giữa trận (tắt app, đang chờ 60 giây).
-         * Đúng mật khẩu thì nhận lại phiên đó thay cho session_id đã mất. */
+        if (old->client != NULL && old->client != c) {
+            reply_event(old->client, "SESSION_KICKED", NULL);
+            old->client->user_id = NO_USER;
+        }
         resume_session(c, old, type, req_id, 1);
         return;
     }
@@ -137,23 +140,18 @@ void handle_auth_login(client_t *c, const char *type, int req_id, cJSON *data)
 void handle_auth_logout(client_t *c, const char *type, int req_id, cJSON *data)
 {
     (void)data;
-    lobby_leave(c->user_id, "LEFT");
-    session_destroy(session_find_by_client(c));
+    session_on_disconnect(c); /* ở sảnh thì xoá phiên, giữa trận thì giữ chờ đăng nhập lại */
     c->user_id = NO_USER;
     reply_ok(c, type, req_id, NULL);
-    lobby_broadcast_update();
 }
 
 /*
- * AUTH_RESUME {session_id} - Trâm, mục 19.
- *
- * Client (client/netc/src/main.c) tự gửi bản tin này ngay sau khi kết nối
- * lại được, nếu trước đó đã đăng nhập. Phiên đăng nhập tách rời socket nên
- * chỉ cần gắn socket mới vào phiên cũ là người chơi quay lại đúng chỗ.
+ * Client tự gửi AUTH_RESUME sau khi kết nối lại, nếu trước đó đã đăng nhập.
+ * Chỉ cần gắn socket mới vào phiên cũ là người chơi quay lại đúng chỗ.
  */
 void handle_auth_resume(client_t *c, const char *type, int req_id, cJSON *data)
 {
-    /* Bước 1: tìm phiên theo session_id */
+    /* Tìm phiên theo session_id */
     const cJSON *sid = cJSON_GetObjectItemCaseSensitive(data, "session_id");
     session_t *s = cJSON_IsString(sid) ? session_find_by_id(sid->valuestring) : NULL;
     if (s == NULL) {
@@ -161,15 +159,14 @@ void handle_auth_resume(client_t *c, const char *type, int req_id, cJSON *data)
         return;
     }
 
-    /* Bước 2: phiên còn gắn socket cũ (server chưa kịp phát hiện mất kết nối)
-     * -> tách socket cũ ra rồi đóng nó. Tách trước để khi socket cũ đóng,
-     * session_on_disconnect không tìm thấy phiên và không xử lí nhầm. */
+    /* Phiên còn gắn socket cũ thì tách ra rồi đóng nó. Phải tách trước để khi
+     * socket cũ đóng, session_on_disconnect không xử lí nhầm phiên này. */
     if (s->client != NULL && s->client != c) {
         s->client->user_id = NO_USER;
         s->client->should_close = 1;
     }
 
-    /* Bước 3-5: gắn socket mới, trả thông tin phiên, đang trong trận thì gửi MATCH_SYNC */
+    /* Gắn socket mới và trả thông tin phiên */
     resume_session(c, s, type, req_id, 0);
 }
 

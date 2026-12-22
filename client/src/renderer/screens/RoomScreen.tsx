@@ -19,7 +19,7 @@ const CHAT_Y = [80, 116, 156];
 
 const WHO_LABEL = { system: 'Hệ thống', kraken: 'Kraken', me: 'Minh Anh' } as const;
 
-/** "03 · Phòng chờ" */
+/** Màn Phòng chờ */
 export function RoomScreen({ onNavigate }: { onNavigate: (s: Screen) => void }) {
   const [privateRoom, setPrivateRoom] = useState(true);
   const [copied, setCopied] = useState(false);

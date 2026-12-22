@@ -1,12 +1,8 @@
 /*
- * timers.c - Hẹn giờ trong vòng select().
+ * Hẹn giờ trong vòng select().
  *
- * Người làm: Đào Bảo Trâm (mục 19)
- *
- * Ý tưởng: không dùng thread hay alarm(). Mỗi trận / phiên lưu "thời điểm
- * hết hạn" (deadline, mili giây). timers_next_timeout_ms() tìm deadline
- * gần nhất để select() không ngủ quá lâu; timers_tick() xử lí các deadline
- * đã qua.
+ * Mỗi trận lưu thời điểm hết hạn (mili giây). timers_next_timeout_ms() tìm
+ * hạn gần nhất để select() không ngủ quá lâu, timers_tick() xử lí các hạn đã qua.
  */
 #include <time.h>
 
@@ -52,14 +48,12 @@ static void check_ping_timeout(client_t *c, void *arg)
 
 void timers_tick(long long now_ms)
 {
-    /* 1. Client im lặng quá lâu -> coi như mất kết nối.
-     *    App Electron gửi PING mỗi 5 giây. Bật bằng ping_timeout_sec > 0
-     *    trong server.conf (để 0 khi test bằng test_client gõ tay). */
+    /* Client im lặng quá lâu thì coi như mất kết nối (ping_timeout_sec = 0 là tắt) */
     if (g_config.ping_timeout_sec > 0) {
         time_t now = time(NULL);
         conn_foreach(check_ping_timeout, &now);
     }
 
-    /* 2. Các hạn của trận đấu: hết giờ lượt, máy bắn, hết thời gian chờ kết nối lại */
+    /* Các hạn của trận đấu: hết giờ lượt, máy bắn, hết thời gian chờ kết nối lại */
     match_tick(now_ms);
 }

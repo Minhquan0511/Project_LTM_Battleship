@@ -1,19 +1,12 @@
 /*
- * match.c - Xử lí trận đấu: tạo trận, bố trí tàu, bắn, máy bắn, đầu hàng,
- *           tái đấu, lịch sử, mất kết nối và đồng hồ lượt.
+ * Xử lí trận đấu: tạo trận, xếp tàu, bắn, máy bắn, đầu hàng, tái đấu,
+ * lịch sử, mất kết nối và đồng hồ lượt.
  *
- * Người làm: Đào Bảo Trâm (mục 8, 9, 10, 12, 13, 15, 16, 19)
+ * File này đọc yêu cầu của client, gọi board.c và rules.c để áp dụng luật,
+ * gửi kết quả cho hai người và lưu trận qua match_repo.c.
+ * Định dạng từng bản tin xem docs/protocol.md.
  *
- * File này lo phần GIAO TIẾP và QUẢN LÍ TRẬN:
- *   - đọc JSON từ client, kiểm tra người gửi có đúng trận / đúng lượt không
- *   - gọi game/board.c + game/rules.c để áp dụng luật (logic thuần)
- *   - gửi kết quả cho cả hai người, lưu SQLite qua db/match_repo.c
- *
- * Định dạng từng bản tin: docs/protocol.md mục 5.4 và 5.5
- * Bản mẫu chạy được bằng Node: client/scripts/mock-server.cjs (cùng luồng xử lí)
- *
- * Các trận đang chạy nằm trong mảng cố định g_matches[MAX_MATCHES].
- * Ô có phase == MATCH_FREE là ô trống.
+ * Các trận đang chạy nằm trong mảng g_matches, phase == MATCH_FREE là ô trống.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -29,17 +22,13 @@
 #include "log.h"
 #include "db.h"
 
-/* ================================================================== */
-/* Dữ liệu trong bộ nhớ                                                */
-/* ================================================================== */
-
 static match_t g_matches[MAX_MATCHES];
 
-/* Mã trận tiếp theo. 0 = chưa khởi tạo; lần đầu tạo trận sẽ đọc MAX(match_id)
- * trong bảng Matches để mã không trùng với các trận đã lưu trước khi tắt server. */
+/* Mã trận tiếp theo. 0 = chưa khởi tạo; lần đầu tạo trận sẽ đọc từ bảng Matches
+ * để không trùng với các trận đã lưu. */
 static int g_next_match_id = 0;
 
-/* Trận người - người vừa kết thúc, giữ lại để xin đấu lại (mục 16) */
+/* Trận giữa hai người vừa kết thúc, giữ lại để xin đấu lại */
 #define MAX_RECENT 64
 typedef struct {
     int match_id;    /* 0 = ô trống                         */
@@ -48,10 +37,6 @@ typedef struct {
 } recent_t;
 static recent_t g_recent[MAX_RECENT];
 static int g_recent_next = 0; /* ghi vòng tròn: đầy thì ghi đè trận cũ nhất */
-
-/* ================================================================== */
-/* Tiện ích nhỏ                                                        */
-/* ================================================================== */
 
 const char *ai_level_code(ai_level_t level)
 {
@@ -122,7 +107,7 @@ static void send_to_both(const match_t *m, const char *type, cJSON *data)
     send_to_user(m->user_ids[1], type, data);
 }
 
-/* Đổi trạng thái người chơi trên phiên đăng nhập (session.c - Quân) */
+/* Đổi trạng thái người chơi trong phiên đăng nhập */
 static void set_player_state(int user_id, player_state_t state, int match_id)
 {
     session_t *s = (user_id == AI_USER_ID) ? NULL : session_find_by_user(user_id);
@@ -181,11 +166,7 @@ static void clear_rematch_offers(int user_id)
     }
 }
 
-/* ================================================================== */
-/* Tạo trận, bắt đầu, bắt đầu lượt                                     */
-/* ================================================================== */
-
-/* Bố trí cố định, chỉ dùng khi ai_random_fleet() (Quân) chưa cài đặt xong */
+/* Bố trí cố định, dùng dự phòng khi đội tàu ngẫu nhiên không hợp lệ */
 static void fallback_fleet(ship_t ships[FLEET_SIZE])
 {
     for (int i = 0; i < FLEET_SIZE; i++) {
@@ -296,10 +277,6 @@ static void begin_match(match_t *m, long long now_ms)
     lobby_broadcast_update();
 }
 
-/* ================================================================== */
-/* Kết thúc trận (mục 10, 12)                                          */
-/* ================================================================== */
-
 /* Ghi nhớ trận người - người vừa xong để có thể xin đấu lại */
 static void remember_recent(const match_t *m)
 {
@@ -324,13 +301,10 @@ static int current_elo(int user_id)
 /*
  * Kết thúc trận, người winner_index thắng. reason: ALL_SHIPS_SUNK, SURRENDER,
  * RECONNECT_TIMEOUT, TURN_TIMEOUT_LIMIT.
- *
- * Thứ tự: đánh dấu ENDED -> tính ELO -> lưu SQLite (1 transaction) -> gửi
- * MATCH_END -> đưa 2 người về ONLINE -> giải phóng ô trận.
  */
 static void end_match(match_t *m, int winner_index, const char *reason)
 {
-    /* Mỗi trận chỉ được kết thúc MỘT lần (ví dụ đầu hàng đúng lúc hết giờ) */
+    /* Mỗi trận chỉ được kết thúc một lần (ví dụ đầu hàng đúng lúc hết giờ) */
     if (m->phase == MATCH_ENDED || m->phase == MATCH_FREE) return;
     m->phase = MATCH_ENDED;
 
@@ -338,7 +312,7 @@ static void end_match(match_t *m, int winner_index, const char *reason)
     int loser_id = m->user_ids[1 - winner_index];
     int elo_change[2] = { 0, 0 };
 
-    /* Bước 1: ELO chỉ tính cho trận giữa hai người (mục 14 - hàm của Quân) */
+    /* ELO chỉ tính cho trận giữa hai người */
     if (!m->is_ai) {
         int winner_elo = current_elo(winner_id);
         int loser_elo = current_elo(loser_id);
@@ -350,12 +324,12 @@ static void end_match(match_t *m, int winner_index, const char *reason)
         elo_change[1 - winner_index] = loser_delta;
     }
 
-    /* Bước 2: lưu Matches + Moves + Users trong một transaction */
+    /* Lưu trận, nước đi và điểm người chơi */
     if (match_repo_save(m, winner_index, reason, elo_change, (long)time(NULL)) != 0) {
         log_write(LOG_ERROR, -1, -1, "MATCH_END", "khong luu duoc tran %d", m->match_id);
     }
 
-    /* Bước 3: cập nhật ELO trong phiên và gửi MATCH_END cho cả hai */
+    /* Cập nhật ELO trong phiên và gửi MATCH_END cho cả hai */
     cJSON *data = cJSON_CreateObject();
     cJSON_AddNumberToObject(data, "match_id", m->match_id);
     add_user_id(data, "winner_id", winner_id);
@@ -374,7 +348,7 @@ static void end_match(match_t *m, int winner_index, const char *reason)
     }
     send_to_both(m, "MATCH_END", data);
 
-    /* Bước 4: hai người về ONLINE (người đang mất kết nối để timers xử lí) */
+    /* Hai người về ONLINE, trừ người đang mất kết nối */
     for (int i = 0; i < 2; i++) {
         session_t *s = (m->user_ids[i] == AI_USER_ID) ? NULL : session_find_by_user(m->user_ids[i]);
         if (s == NULL) continue;
@@ -388,14 +362,9 @@ static void end_match(match_t *m, int winner_index, const char *reason)
     lobby_broadcast_update();
 }
 
-/* ================================================================== */
-/* Bắn (mục 8, 9, 10)                                                  */
-/* ================================================================== */
-
 /*
- * Người shooter_index bắn vào (row, col) trên bàn đối thủ. Nước đi ĐÃ được kiểm
- * tra hợp lệ trước khi gọi. Ghi lại nước đi, đổi lượt, gửi FIRE_RESULT cho cả
- * hai, hết tàu thì kết thúc trận.
+ * Người shooter_index bắn vào (row, col) trên bàn đối thủ (nước đi đã được kiểm tra).
+ * Ghi lại nước đi, đổi lượt, gửi FIRE_RESULT cho cả hai, hết tàu thì kết thúc trận.
  */
 static void apply_fire(match_t *m, int shooter_index, int row, int col,
                        fire_result_t result, int sunk_index, long long now_ms)
@@ -412,7 +381,7 @@ static void apply_fire(match_t *m, int shooter_index, int row, int col,
     mv->result = result;
     m->timeouts[shooter_index] = 0; /* bắn được thì không còn tính quá giờ liên tiếp */
 
-    /* Luật của nhóm: mỗi phát bắn hợp lệ đều đổi lượt */
+    /* Mỗi phát bắn hợp lệ đều đổi lượt */
     int over = rules_all_sunk(target);
     if (!over) {
         m->turn = 1 - shooter_index;
@@ -450,7 +419,7 @@ static void ai_move(match_t *m, long long now_ms)
     int col = 0;
     ai_choose_shot(&m->ai, (const shot_state_t (*)[BOARD_SIZE])m->boards[0].shots, &row, &col);
 
-    /* Phòng khi ai.c (Quân) chưa xong hoặc chọn ô đã bắn: lấy ô trống đầu tiên */
+    /* Dự phòng khi máy chọn ô không hợp lệ: lấy ô chưa bắn đầu tiên */
     if (!board_in_range(row, col) || m->boards[0].shots[row][col] != SHOT_NONE) {
         for (int r = 0; r < BOARD_SIZE; r++) {
             for (int c = 0; c < BOARD_SIZE; c++) {
@@ -467,10 +436,6 @@ found:;
     fire_result_t result = rules_fire(&m->boards[0], row, col, &sunk_index);
     apply_fire(m, 1, row, col, result, sunk_index, now_ms);
 }
-
-/* ================================================================== */
-/* Đọc dữ liệu client gửi                                              */
-/* ================================================================== */
 
 /* Đọc số nguyên trong data; trả 0 nếu thiếu hoặc không phải số */
 static int get_int(const cJSON *data, const char *key, int *out)
@@ -519,11 +484,7 @@ static int parse_ships(const cJSON *data, ship_t ships[FLEET_SIZE])
     return 1;
 }
 
-/* ================================================================== */
-/* Handler cho từng bản tin                                            */
-/* ================================================================== */
-
-/* MATCH_PLACE_SHIPS {match_id, ships} - mục 9 */
+/* MATCH_PLACE_SHIPS {match_id, ships}: nhận vị trí tàu của người chơi */
 void handle_match_place_ships(client_t *c, const char *type, int req_id, cJSON *data)
 {
     int idx = 0;
@@ -556,7 +517,7 @@ void handle_match_place_ships(client_t *c, const char *type, int req_id, cJSON *
     }
 }
 
-/* GAME_FIRE {match_id, move_no, row, col} - mục 8, 9 */
+/* GAME_FIRE {match_id, move_no, row, col}: người chơi bắn một ô */
 void handle_game_fire(client_t *c, const char *type, int req_id, cJSON *data)
 {
     int idx = 0;
@@ -596,12 +557,12 @@ void handle_game_fire(client_t *c, const char *type, int req_id, cJSON *data)
         return;
     }
 
-    /* Trả lời người bắn TRƯỚC, sau đó mới gửi FIRE_RESULT cho cả hai */
+    /* Trả lời người bắn trước, sau đó mới gửi FIRE_RESULT cho cả hai */
     reply_ok(c, type, req_id, NULL);
     apply_fire(m, idx, row, col, result, sunk_index, timers_now_ms());
 }
 
-/* MATCH_SURRENDER {match_id} - mục 15 */
+/* MATCH_SURRENDER {match_id}: đầu hàng */
 void handle_match_surrender(client_t *c, const char *type, int req_id, cJSON *data)
 {
     int idx = 0;
@@ -612,8 +573,6 @@ void handle_match_surrender(client_t *c, const char *type, int req_id, cJSON *da
     log_write(LOG_INFO, -1, c->user_id, type, "tran %d: dau hang", m->match_id);
     end_match(m, 1 - idx, "SURRENDER"); /* người đầu hàng thua */
 }
-
-/* ---------- Tái đấu - mục 16 ---------- */
 
 static recent_t *find_recent(int match_id, int user_id)
 {
@@ -685,7 +644,7 @@ void handle_rematch_accept(client_t *c, const char *type, int req_id, cJSON *dat
     match_create(from_id, c->user_id, 0, AI_MEDIUM);
 }
 
-/* REMATCH_DECLINE {match_id} */
+/* REMATCH_DECLINE {match_id}: từ chối đấu lại */
 void handle_rematch_decline(client_t *c, const char *type, int req_id, cJSON *data)
 {
     int match_id = 0;
@@ -694,9 +653,7 @@ void handle_rematch_decline(client_t *c, const char *type, int req_id, cJSON *da
     reply_ok(c, type, req_id, NULL);
 }
 
-/* ---------- Lịch sử và xem lại - mục 13 ---------- */
-
-/* HISTORY_LIST {} */
+/* HISTORY_LIST {}: danh sách các trận đã chơi */
 void handle_history_list(client_t *c, const char *type, int req_id, cJSON *data)
 {
     (void)data;
@@ -722,10 +679,6 @@ void handle_history_get(client_t *c, const char *type, int req_id, cJSON *data)
     reply_ok(c, type, req_id, replay);
 }
 
-/* ================================================================== */
-/* Mục 19: mất kết nối, kết nối lại, đồng bộ                           */
-/* ================================================================== */
-
 /* Danh sách ô đã bắn trên bàn b: [{row, col, result}] */
 static cJSON *shots_json(const board_t *b)
 {
@@ -745,8 +698,8 @@ static cJSON *shots_json(const board_t *b)
 }
 
 /*
- * Gửi MATCH_SYNC cho người user_id: chỉ những gì người đó ĐƯỢC PHÉP biết.
- * Tàu của mình: gửi đầy đủ. Tàu đối phương: chỉ gửi tàu đã chìm.
+ * Gửi MATCH_SYNC để người user_id vẽ lại trận sau khi kết nối lại.
+ * Tàu của mình gửi đầy đủ, tàu đối phương chỉ gửi tàu đã chìm.
  */
 static void send_match_sync(const match_t *m, int user_id, long long now_ms)
 {
@@ -823,16 +776,16 @@ void match_on_disconnect(match_t *m, int user_id, long long now_ms)
     int idx = player_index(m, user_id);
     if (idx < 0 || m->phase == MATCH_FREE || m->phase == MATCH_ENDED) return;
 
-    /* 1. Giữ trận, chuyển người đó sang DISCONNECTED_IN_GAME */
+    /* Giữ trận, chuyển người đó sang DISCONNECTED_IN_GAME */
     set_player_state(user_id, PLAYER_DISCONNECTED_IN_GAME, m->match_id);
     session_t *s = session_find_by_user(user_id);
     if (s != NULL) s->disconnected_at = (long)time(NULL);
 
-    /* 2. Dừng đồng hồ lượt, đặt hạn chót kết nối lại */
+    /* Dừng đồng hồ lượt, đặt hạn chót kết nối lại */
     pause_match(m, now_ms);
     m->reconnect_deadline_ms[idx] = now_ms + (long long)g_config.reconnect_wait_sec * 1000;
 
-    /* 3. Báo đối thủ */
+    /* Báo đối thủ */
     cJSON *ev = cJSON_CreateObject();
     cJSON_AddNumberToObject(ev, "match_id", m->match_id);
     cJSON_AddNumberToObject(ev, "reconnect_wait_sec", g_config.reconnect_wait_sec);
@@ -863,10 +816,6 @@ void match_on_resume(match_t *m, int user_id, long long now_ms)
     send_match_sync(m, user_id, now_ms);
     log_write(LOG_INFO, -1, user_id, "MATCH_SYNC", "tran %d: da ket noi lai", m->match_id);
 }
-
-/* ================================================================== */
-/* Mục 19: đồng hồ (gọi từ core/timers.c trong vòng select())          */
-/* ================================================================== */
 
 /* Giữ giá trị nhỏ hơn giữa best và t (bỏ qua t = 0 nghĩa là không đặt hẹn) */
 static long long earlier(long long best, long long t)
@@ -922,7 +871,7 @@ void match_tick(long long now_ms)
         match_t *m = &g_matches[i];
         if (m->phase == MATCH_FREE) continue;
 
-        /* 1. Quá thời gian chờ kết nối lại -> người mất kết nối thua */
+        /* Quá thời gian chờ kết nối lại thì người mất kết nối thua */
         for (int p = 0; p < 2; p++) {
             if (m->phase == MATCH_FREE) break;
             long long deadline = m->reconnect_deadline_ms[p];
@@ -930,20 +879,20 @@ void match_tick(long long now_ms)
                 int loser_id = m->user_ids[p];
                 m->reconnect_deadline_ms[p] = 0;
                 end_match(m, 1 - p, "RECONNECT_TIMEOUT");
-                /* Phiên của người không quay lại bị huỷ (hàm của Quân) */
+                /* Người đó vẫn chưa quay lại thì xoá phiên */
                 session_t *s = session_find_by_user(loser_id);
                 if (s != NULL && s->client == NULL) session_destroy(s);
             }
         }
         if (m->phase != MATCH_PLAYING || m->paused) continue;
 
-        /* 2. Hết giờ lượt của người chơi */
+        /* Hết giờ lượt của người chơi */
         if (m->turn_deadline_ms != 0 && now_ms >= m->turn_deadline_ms) {
             handle_turn_timeout(m, now_ms);
             continue;
         }
 
-        /* 3. Tới giờ máy bắn */
+        /* Tới giờ máy bắn */
         if (m->ai_move_at_ms != 0 && now_ms >= m->ai_move_at_ms) {
             m->ai_move_at_ms = 0;
             ai_move(m, now_ms);

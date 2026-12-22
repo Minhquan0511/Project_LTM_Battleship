@@ -1,8 +1,6 @@
 /*
- * common.h - Các hằng số dùng chung cho toàn bộ server.
- *
- * Mọi giới hạn kích thước đặt ở đây để client (electron/net/framing.cjs)
- * và server dùng cùng một con số. Nếu sửa ở đây thì nhớ sửa cả phía client.
+ * Các hằng số dùng chung cho toàn bộ server.
+ * MAX_PAYLOAD_SIZE phải giống với client/netc/include/conn.h.
  */
 #ifndef COMMON_H
 #define COMMON_H

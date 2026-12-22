@@ -1,5 +1,5 @@
 /*
- * test_client.c - Client dòng lệnh để test server khi chưa có giao diện.
+ * Client dòng lệnh để test server.
  *
  * Cách dùng:  ./bin/test_client [host] [port]
  * Mỗi dòng gõ vào là một bản tin JSON, ví dụ:
@@ -7,9 +7,6 @@
  *   {"type":"ECHO","req_id":2,"data":{"hello":"world"}}
  *   {"type":"AUTH_LOGIN","req_id":3,"data":{"username":"tram","password":"123456"}}
  * Client tự thêm 4 byte độ dài và in mọi bản tin server gửi về.
- *
- * Dùng select() trên stdin + socket nên vừa gõ vừa nhận được sự kiện
- * server tự đẩy (ví dụ lời mời thách đấu).
  */
 #include <stdio.h>
 #include <stdlib.h>

@@ -14,7 +14,7 @@ const LEVELS: Array<{ id: AiLevel; tag: string; tone: string; stars: string; nam
   { id: 'hard', tag: 'THỬ THÁCH THẬT SỰ', tone: '#eae7ff', stars: '★★★', name: 'Đô đốc', level: 'ĐỘ KHÓ: KHÓ', desc: ['Phân tích vị trí tàu có thể xuất hiện', 'và ưu tiên ô có xác suất cao.'] },
 ];
 
-/** "13 · Chọn độ khó AI" – mặc định chọn Hoa tiêu như thiết kế */
+/** Màn Chọn độ khó AI, mặc định chọn Hoa tiêu */
 export function AiDifficultyScreen({ onNavigate, live = false }: { onNavigate: (s: Screen) => void; live?: boolean }) {
   const [level, setLevel] = useState<AiLevel>('medium');
   const [busy, setBusy] = useState(false);

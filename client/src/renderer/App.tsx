@@ -7,9 +7,11 @@ import { TopBarV2, type NavV2 } from './components/TopBarV2';
 import type { Fleet } from './game/fleet';
 import { DESIGN_FLEET } from './game/fleet';
 import { connectSession, setNavigator, useSession } from './net/session';
+import { usePrefs } from './prefs';
 import { ROUTES, type AppCtx, type TopChrome } from './routes';
 import { isScreen, type Screen } from './screenIds';
 import type { MatchResult } from './screens/BattleScreen';
+import { setMusic } from './sound';
 
 export type { Screen } from './screenIds';
 
@@ -29,7 +31,7 @@ function useFitToWidth(designWidth = 1440) {
   }, [designWidth]);
 }
 
-/** Đọc màn từ URL: "#battle" hoặc theo số khung Figma "#f05" */
+/** Đọc màn từ URL: "#battle" hoặc theo số khung Figma, vd "#f05" */
 function screenFromHash(): Screen {
   const raw = decodeURIComponent(window.location.hash.slice(1));
   if (isScreen(raw) && ROUTES[raw]) return raw;
@@ -45,7 +47,7 @@ function screenFromHash(): Screen {
 /** Mở bằng #gallery hoặc #fNN = đang duyệt thiết kế: không ép đăng nhập */
 const openedForDesign = () => /^#(gallery|f\d+)$/i.test(window.location.hash);
 
-/** Đích của các mục điều hướng phiên bản 2 */
+/** Màn mở ra khi bấm từng mục trên thanh điều hướng */
 const NAV_V2_TARGET: Record<NavV2 | 'notifications' | 'account', Screen> = {
   home: 'home2',
   find: 'players',
@@ -57,9 +59,27 @@ const NAV_V2_TARGET: Record<NavV2 | 'notifications' | 'account', Screen> = {
   account: 'settings',
 };
 
+/** Các màn có nhạc nền */
+const MUSIC_SCREENS: Screen[] = ['battle', 'battle2', 'ai-battle'];
+
+/** Màn thiết kế cũ (phòng, mùa giải, xu...) server không có dữ liệu -> mở màn dữ liệu thật tương ứng */
+const REAL_SCREEN: Partial<Record<Screen, Screen>> = {
+  home: 'home2',
+  'home2-after-win': 'home2',
+  lobby: 'players',
+  room: 'players',
+  matchmaking: 'players',
+  leaderboard: 'global-ranking',
+  profile: 'profile2',
+  history: 'history2',
+  replay: 'history2',
+  'match-detail': 'history2',
+  notifications: 'challenges',
+};
+
 export function App() {
   useFitToWidth();
-  const [screen, setScreen] = useState<Screen>(screenFromHash);
+  const [wanted, setScreen] = useState<Screen>(screenFromHash);
   const [fleet, setFleet] = useState<Fleet>(DESIGN_FLEET);
   const [result, setResult] = useState<MatchResult | null>(null);
   const designMode = useRef(openedForDesign());
@@ -69,6 +89,9 @@ export function App() {
   const invites = useSession((s) => s.invites.length);
   const net = useSession((s) => s.net);
   const onlineCount = useSession((s) => s.lobby.length);
+
+  const realMode = hasServer && (!!user || !designMode.current);
+  const screen = (realMode && REAL_SCREEN[wanted]) || wanted;
 
   useEffect(() => {
     const onHash = () => {
@@ -88,6 +111,10 @@ export function App() {
   useEffect(() => connectSession(), []);
   useEffect(() => setNavigator(go), [go]);
   useEffect(() => useSession.setState({ screen }), [screen]);
+
+  const musicOn = usePrefs((p) => p.music) && MUSIC_SCREENS.includes(screen);
+  useEffect(() => void setMusic(musicOn), [musicOn]);
+
   useEffect(() => {
     if (user) designMode.current = false;
   }, [user]);
@@ -111,7 +138,7 @@ export function App() {
       go(r.winner === 'player' ? 'victory' : 'defeat');
     },
     live: !!route.live && !!user,
-    server: hasServer && !designMode.current,
+    server: realMode,
   };
 
   useEffect(() => {
@@ -129,12 +156,12 @@ export function App() {
   return (
     <div className="viewport">
       <div className={`frame${route.top.kind === 'none' ? ' frame--free' : ''}`}>
-        {renderTop(route.top, ctx, user ? invites : null)}
+        {renderTop(user && route.top.kind === 'v1' ? { kind: 'v2', active: screen === 'ai-difficulty' ? 'ai' : 'find' } : route.top, ctx, user ? invites : null)}
         <main id="screen-content" className={route.top.kind === 'none' ? 'content-free' : 'content'} key={screen}>
           {route.render(ctx)}
         </main>
-        {route.footer === 'v1' && <Footer onlineCount={user ? onlineCount : undefined} />}
-        {route.footer === 'v2' && <FooterV2 status={footerStatus} />}
+        {route.footer === 'v1' && <Footer onlineCount={user ? onlineCount : realMode ? null : undefined} />}
+        {route.footer === 'v2' && <FooterV2 status={footerStatus} ping={net.ping} off={hasServer && net.state !== 'connected'} />}
       </div>
       <NetToast />
     </div>

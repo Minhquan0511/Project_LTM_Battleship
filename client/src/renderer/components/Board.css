@@ -35,7 +35,7 @@
   left: -31px;
 }
 
-/* ---- Vùng biển ---- */
+/* Vùng biển */
 .board__sea {
   position: absolute;
   inset: 0;
@@ -122,16 +122,66 @@ button.board__cell:not(:disabled) {
   height: 100%;
 }
 
-/* Ô tàu đối thủ đã bị đánh chìm: 32 × 32, nền #ffbeaa, viền 2px #d97b61 */
+/* Dấu bắn: trúng = nổ, trượt = gợn nước, chìm = ô đỏ (vẫn thấy tàu bên dưới) */
+.board__mark--hit { --ring: #f0502f; }
+.board__mark--miss { --ring: #2f7fa8; }
+
+.board__mark--hit img {
+  width: 30px;
+  height: 30px;
+  animation: mark-pop 0.4s ease-out both;
+}
+
+.board__mark--miss img {
+  width: 18px;
+  height: 18px;
+  animation: mark-pop 0.4s ease-out both;
+}
+
+/* Vòng sóng lan ra quanh dấu */
+.board__mark--hit::after,
+.board__mark--miss::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--ring);
+  border-radius: 50%;
+  opacity: 0;
+  animation: mark-ring 0.7s ease-out;
+}
+
 .board__mark--sunk {
-  background: var(--board-hit-bg);
-  border: 2px solid var(--board-hit-line);
+  background: rgb(216 72 44 / 0.45);
+  border: 2px solid #a32a17;
   border-radius: 5px;
+  animation: mark-sink 0.5s ease-out;
 }
 
 .board__mark--sunk img {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
+}
+
+@keyframes mark-pop {
+  from { transform: scale(0); }
+  60% { transform: scale(1.3); }
+}
+
+@keyframes mark-ring {
+  from { transform: scale(0.3); opacity: 1; }
+  to { transform: scale(1.9); opacity: 0; }
+}
+
+@keyframes mark-sink {
+  from { transform: scale(1.3); opacity: 0; }
+  40% { transform: rotate(-6deg); }
+  70% { transform: rotate(6deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board__mark,
+  .board__mark img,
+  .board__mark::after { animation: none; }
 }
 
 /* Ô đang ngắm: 34 × 34, nền #ffe491, viền 2px mực */
@@ -159,7 +209,7 @@ button.board__cell:not(:disabled) {
   background: rgb(212 119 99 / 0.2);
 }
 
-/* ---- Bàn cờ phiên bản 2 (khung 28, 57–59, 63, 65) ---- */
+/* Bàn cờ kiểu "v2" */
 .board--v2 .board__col-label,
 .board--v2 .board__row-label {
   font-size: 16px;
@@ -176,7 +226,7 @@ button.board__cell:not(:disabled) {
 .board--v2 .board__row-label {
   left: -46px;
   width: 32px;
-  margin-top: -2px; /* nhãn 01 tại y 8 trong lưới */
+  margin-top: -2px; /* nhãn 01 tại y = 8 trong lưới */
   text-align: center;
 }
 

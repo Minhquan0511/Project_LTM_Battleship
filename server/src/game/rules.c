@@ -1,16 +1,5 @@
 /*
- * rules.c - Luật bắn và kiểm tra kết thúc.
- *
- * Người làm: Đào Bảo Trâm (mục 9 - kiểm tra nước đi, mục 10 - xác định kết quả)
- *
- * Mỗi phát bắn đi qua 4 bước kiểm tra theo đúng thứ tự:
- *   1. toạ độ nằm trong bàn cờ?        sai -> FIRE_OUT_OF_BOARD
- *   2. ô này đã bị bắn trước đó chưa?   rồi -> FIRE_ALREADY_SHOT
- *   3. ô trống?                          -> FIRE_MISS
- *   4. ô có tàu: tăng số ô trúng của tàu
- *        đủ số ô bằng độ dài tàu -> FIRE_SUNK (đánh dấu cả tàu là chìm)
- *        chưa đủ                 -> FIRE_HIT
- * Bước 1 và 2 sai thì KHÔNG thay đổi gì trên bàn cờ.
+ * Luật bắn và kiểm tra kết thúc trận.
  */
 #include <stddef.h>
 
@@ -33,7 +22,7 @@ fire_result_t rules_fire(board_t *b, int row, int col, int *sunk_ship_index)
         *sunk_ship_index = NO_SHIP;
     }
 
-    /* Bước 1, 2: nước đi không hợp lệ, không đổi bàn cờ */
+    /* Nước đi không hợp lệ: không đổi bàn cờ */
     if (!board_in_range(row, col)) {
         return FIRE_OUT_OF_BOARD;
     }
@@ -41,14 +30,14 @@ fire_result_t rules_fire(board_t *b, int row, int col, int *sunk_ship_index)
         return FIRE_ALREADY_SHOT;
     }
 
-    /* Bước 3: bắn vào ô trống */
+    /* Bắn vào ô trống */
     int ship_index = b->ship_at[row][col];
     if (ship_index == NO_SHIP) {
         b->shots[row][col] = SHOT_MISS;
         return FIRE_MISS;
     }
 
-    /* Bước 4: trúng tàu */
+    /* Trúng tàu */
     ship_t *s = &b->ships[ship_index];
     s->hits++;
     b->shots[row][col] = SHOT_HIT;

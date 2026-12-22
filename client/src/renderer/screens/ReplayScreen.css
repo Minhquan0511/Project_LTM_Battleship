@@ -1,4 +1,4 @@
-/* "16 · Xem lại trận đấu" */
+/* Màn Xem lại trận đấu */
 .replay-back {
   background: var(--color-surface);
   border: 2px solid var(--color-ink);
@@ -22,7 +22,9 @@
 }
 
 .replay-chip {
-  padding: 7px 0 0 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 15px;
   font-size: 11px;
   font-weight: 800;
@@ -124,7 +126,7 @@
   color: var(--color-ink-muted);
 }
 
-/* ---- Thanh điều khiển ---- */
+/* Thanh điều khiển */
 .replay-bar {
   position: absolute;
   background: var(--color-surface);

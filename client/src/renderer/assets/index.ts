@@ -102,9 +102,7 @@ import battleSubmarine from './ships/battle-submarine.svg';
 import battleDestroyerSunk from './ships/battle-destroyer-sunk.svg';
 
 import miss from './board/miss.svg';
-import hitSmall from './board/hit-small.svg';
 import hit from './board/hit.svg';
-import legendHit from './board/legend-hit.svg';
 import sunk from './board/sunk.svg';
 import crosshair from './board/crosshair.svg';
 
@@ -197,4 +195,4 @@ export const sunkShipArt: Partial<Record<keyof typeof shipArt.battle, string>> =
   destroyer: battleDestroyerSunk,
 };
 
-export const boardArt = { miss, hitSmall, hit, legendHit, sunk, crosshair };
+export const boardArt = { miss, hit, sunk, crosshair };

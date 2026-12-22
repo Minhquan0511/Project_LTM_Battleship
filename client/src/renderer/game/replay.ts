@@ -102,11 +102,7 @@ export function replayState(s: ReplayScript, turn: number): ReplayState {
   return { onEnemy, onMe, sunkEnemy: prevSunkEnemy, sunkMine: prevSunkMine, recent: recent.slice(-3) };
 }
 
-/* ------------------------------------------------------------------ */
-/* Kịch bản theo thiết kế                                              */
-/* ------------------------------------------------------------------ */
-
-/** Hạm đội Kraken trong "16 · Xem lại trận đấu" */
+/** Vị trí tàu mẫu của Kraken cho màn xem lại */
 const KRAKEN_V1: Fleet = {
   destroyer: { id: 'destroyer', col: 1, row: 2, orientation: 'h' }, // B3–C3
   cruiser: { id: 'cruiser', col: 3, row: 9, orientation: 'h' }, // D10–F10
@@ -116,13 +112,13 @@ const KRAKEN_V1: Fleet = {
 };
 
 /**
- * Khung 16: tại lượt 18 đã có 22 phát bắn (Figma vẽ thêm một dấu trượt ở D7
- * trùng thân tàu ngầm – bỏ qua để dữ liệu nhất quán).
+ * Trận mẫu có 22 phát bắn tại lượt 18. Figma vẽ thêm một dấu trượt ở D7
+ * trùng thân tàu ngầm nên bỏ qua.
  */
 export const REPLAY_V1: ReplayScript = (() => {
   const mine1 = record('me', ['A1', 'E2', 'H3', 'C5', 'J4', 'I6', 'B9', 'G9', 'B3', 'C3', 'F5', 'F6'], KRAKEN_V1);
   const theirs1 = record('enemy', ['A1', 'F4', 'I2', 'J8', 'C3', 'B8', 'C8', 'D8', 'E9', 'H5'], DESIGN_FLEET);
-  // Thứ tự để 3 nước cuối là: Kraken E9 (#16) · Minh Anh F6 (#17) · Kraken H5 (#18)
+  // 3 nước cuối là: Kraken E9 (lượt 16), Minh Anh F6 (17), Kraken H5 (18)
   const phase1 = [
     ...alternate(mine1.slice(0, 9), theirs1.slice(0, 8)),
     mine1[9],
@@ -154,8 +150,8 @@ export const REPLAY_V1: ReplayScript = (() => {
 })();
 
 /**
- * Khung 57–59, 65: hạm đội mẫu của hai bên có cùng cấu hình (5 tàu 5-4-3-3-2).
- * Lượt 18 = đúng 18 phát bắn; lượt 64 kết thúc khi Minh Anh đánh chìm C5–E5.
+ * Trận mẫu cho màn xem lại mới, hai bên xếp tàu giống nhau.
+ * Lượt 18 có 18 phát bắn; lượt 64 kết thúc khi Minh Anh đánh chìm C5–E5.
  */
 export const REPLAY_V2: ReplayScript = (() => {
   const kraken = DESIGN_FLEET;

@@ -1,7 +1,7 @@
 import { icons } from '../assets';
 import './TopBarV2.css';
 
-/** Mục điều hướng của thanh điều hướng phiên bản 2 (khung 24 trở đi). */
+/** Mục trên thanh điều hướng */
 export type NavV2 = 'home' | 'find' | 'ai' | 'rank' | 'history' | 'profile';
 
 const ITEMS: Array<{ id: NavV2; label: string; width: number }> = [
@@ -15,9 +15,9 @@ const ITEMS: Array<{ id: NavV2; label: string; width: number }> = [
 
 export interface TopBarV2Props {
   active: NavV2 | null;
-  /** Khung 52–54 rút gọn nhãn thành "BXH" */
+  /** Rút gọn nhãn xếp hạng thành "BXH" */
   shortRankLabel?: boolean;
-  /** Số thông báo; null = ẩn nút chuông (khung 43, 52–54) */
+  /** Số thông báo; null = ẩn nút chuông */
   notifications: number | null;
   profileLine: string;
   menuLine?: string;

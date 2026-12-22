@@ -1,17 +1,8 @@
 /*
- * match_repo.c - Lưu kết quả trận, nước đi; đọc lịch sử và dữ liệu xem lại.
+ * Lưu kết quả trận và nước đi; đọc lịch sử và dữ liệu xem lại.
  *
- * Người làm: Đào Bảo Trâm (mục 12, 13)
- *
- * Mọi câu SQL có tham số đều dùng sqlite3_prepare_v2 + sqlite3_bind_*,
- * KHÔNG ghép chuỗi, để tránh SQL injection.
- *
- * Mẫu dùng prepared statement (lặp lại nhiều lần trong file):
- *   sqlite3_stmt *st;
- *   sqlite3_prepare_v2(db, "SELECT ... WHERE id = ?", -1, &st, NULL);  // biên dịch câu SQL
- *   sqlite3_bind_int(st, 1, id);                                       // gắn giá trị cho dấu ? thứ 1
- *   while (sqlite3_step(st) == SQLITE_ROW) { ... sqlite3_column_int(st, 0) ... }  // đọc từng dòng
- *   sqlite3_finalize(st);                                              // giải phóng
+ * Các câu SQL dùng dấu ? và sqlite3_bind_* để truyền giá trị, không ghép chuỗi,
+ * nhờ vậy tránh được SQL injection.
  */
 #include <stddef.h>
 #include <stdlib.h>
@@ -85,9 +76,7 @@ int match_repo_user_elo(int user_id)
     return elo;
 }
 
-/* ---------- Ghi kết quả trận (mục 12) ---------- */
-
-/* Bước 1: một dòng trong bảng Matches */
+/* Thêm một dòng vào bảng Matches */
 static int insert_match_row(const match_t *m, int winner_index, const char *reason,
                             const int elo_change[2], long ended_at)
 {
@@ -123,7 +112,7 @@ static int insert_match_row(const match_t *m, int winner_index, const char *reas
     return rc == SQLITE_DONE ? 0 : -1;
 }
 
-/* Bước 2: mỗi nước đi một dòng trong bảng Moves (dùng lại 1 statement, reset sau mỗi lần) */
+/* Thêm mỗi nước đi một dòng vào bảng Moves */
 static int insert_moves(const match_t *m)
 {
     const char *sql = "INSERT INTO Moves (match_id, move_no, shooter_id, row, col, result) VALUES (?, ?, ?, ?, ?, ?);";
@@ -148,7 +137,7 @@ static int insert_moves(const match_t *m)
     return 0;
 }
 
-/* Bước 3: cập nhật ELO và số trận thắng / thua của một người */
+/* Cập nhật ELO và số trận thắng / thua của một người */
 static int update_user(int user_id, int elo_delta, int won)
 {
     const char *sql = "UPDATE Users SET elo = MAX(0, elo + ?), wins = wins + ?, losses = losses + ? WHERE user_id = ?;";
@@ -186,8 +175,6 @@ int match_repo_save(const match_t *m, int winner_index, const char *reason,
     return match_repo_commit();
 }
 
-/* ---------- Đọc lịch sử (mục 13) ---------- */
-
 /* Lấy cột text, NULL thì trả chuỗi rỗng */
 static const char *column_text(sqlite3_stmt *st, int col)
 {
@@ -202,7 +189,7 @@ static void add_int_or_null(cJSON *obj, const char *key, sqlite3_stmt *st, int c
     else cJSON_AddNumberToObject(obj, key, sqlite3_column_int64(st, col));
 }
 
-/* Các cột dùng chung cho cả HISTORY_LIST và HISTORY_GET */
+/* Các cột dùng chung cho danh sách lịch sử và xem lại trận */
 #define MATCH_COLUMNS                                                                     \
     "SELECT m.match_id, m.is_ai, m.ai_level, m.player_a_id, m.player_b_id,"               \
     " ua.username, ub.username, m.winner_id, m.end_reason, m.started_at, m.ended_at,"     \

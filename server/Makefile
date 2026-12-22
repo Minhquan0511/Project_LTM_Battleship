@@ -1,9 +1,9 @@
-# Makefile - server Battleship
+# Build và kiểm thử server Battleship
 #
 #   make              build bin/server và bin/test_client
 #   make run          build rồi chạy server với server.conf
-#   make test         build và chạy unit test game/ (bin/test_board)
-#   make test_match   build và chạy kiểm thử phần trận đấu của Trâm (bin/test_match)
+#   make test         test bàn cờ và luật bắn (bin/test_board)
+#   make test_match   test trận đấu (bin/test_match)
 #   make test-auth    test tài khoản, phiên, xếp hạng, ELO, AI (bin/test_auth)
 #   make clean        xoá build/ và bin/
 #
@@ -21,12 +21,12 @@ BIN     := bin
 SERVER_SRC := $(shell find src -name '*.c') lib/cJSON.c
 SERVER_OBJ := $(patsubst %.c,$(BUILD)/%.o,$(SERVER_SRC))
 
-# Unit test chỉ cần phần logic game (không cần socket, không cần DB)
+# test_board chỉ cần logic game, không cần socket hay database
 GAME_SRC   := src/game/board.c src/game/rules.c
 GAME_OBJ   := $(patsubst %.c,$(BUILD)/%.o,$(GAME_SRC))
 
-# Kiểm thử phần trận đấu của Trâm: dùng tests/fakes.c thay cho session, reply,
-# log, elo (để test không cần mạng) nên KHÔNG link session.c, reply.c, log.c, elo.c
+# test_match dùng tests/fakes.c thay cho session, reply, log, elo để không cần mạng,
+# nên không link các file thật đó
 MATCH_TEST_SRC := tests/test_match.c tests/fakes.c \
                   src/handlers/match.c src/handlers/auth.c src/handlers/lobby.c \
                   src/game/board.c src/game/rules.c src/game/ai.c \
@@ -50,14 +50,13 @@ $(BIN)/test_board: $(BUILD)/tests/test_board.o $(GAME_OBJ)
 	@mkdir -p $(BIN)
 	$(CC) $(CFLAGS) -o $@ $^
 
-# Test phần Quân (auth, session, sảnh, ELO, AI): mọi file server trừ main.c
+# test_auth dùng mọi file server trừ main.c
 AUTH_OBJ   := $(patsubst %.c,$(BUILD)/%.o,$(filter-out src/main.c,$(SERVER_SRC)) tests/test_auth.c)
 $(BIN)/test_auth: $(AUTH_OBJ)
 	@mkdir -p $(BIN)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
 
-# Quy tắc chung: build/xxx/yyy.o từ xxx/yyy.c
-# cJSON là thư viện ngoài nên tắt bớt cảnh báo
+# Build file .c thành .o; cJSON là thư viện ngoài nên tắt cảnh báo
 $(BUILD)/lib/%.o: lib/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -w -c -o $@ $<

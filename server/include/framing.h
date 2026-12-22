@@ -1,13 +1,12 @@
 /*
- * framing.h - Đóng gói / tách bản tin trên luồng TCP.
+ * Đóng gói / tách bản tin trên luồng TCP.
  *
  *   +----------------------+---------------------------+
  *   | 4 byte độ dài (BE)   | JSON (độ dài byte ở trên) |
  *   +----------------------+---------------------------+
  *
- * TCP là luồng byte, không giữ ranh giới bản tin. Một lần recv() có thể
- * nhận được nửa bản tin, hoặc hai bản tin dính nhau. Vì vậy dữ liệu luôn
- * được gom vào in_buf rồi mới cắt.
+ * Một lần recv() có thể nhận được nửa bản tin hoặc hai bản tin dính nhau,
+ * nên dữ liệu được gom vào in_buf rồi mới cắt.
  */
 #ifndef FRAMING_H
 #define FRAMING_H

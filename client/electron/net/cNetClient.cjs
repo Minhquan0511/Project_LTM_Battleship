@@ -1,15 +1,13 @@
 /**
- * cNetClient.cjs - Cầu nối giữa Electron main và chương trình mạng viết bằng C (netc/bin/bsnet).
+ * Cầu nối giữa Electron và chương trình mạng bsnet (viết bằng C).
  *
- * Toàn bộ phần mạng (socket TCP, select(), tách bản tin 4 byte + JSON, PING,
- * tự kết nối lại, AUTH_RESUME) nằm trong bsnet. File này chỉ:
- *   - chạy bsnet như một tiến trình con: bsnet <host> <port>
- *   - ghi bản tin cần gửi vào stdin của bsnet, mỗi bản tin một dòng JSON
- *   - đọc stdout của bsnet theo từng dòng và phát sự kiện cho main.cjs
+ * Chạy bsnet như một tiến trình con, ghi bản tin cần gửi vào stdin của nó
+ * (mỗi dòng một JSON) và đọc bản tin nhận được từ stdout.
  *
- * Sự kiện phát ra (giống bản cũ, main.cjs không phải đổi gì):
- *   'status'  ({ state: 'connecting'|'connected'|'disconnected', detail, host, port })
- *   'message' (object JSON từ server; PONG đã bị bsnet lọc bỏ)
+ * Sự kiện phát ra:
+ *   'status'  ({ state: 'connecting'|'connected'|'disconnected', detail, host, port, ping })
+ *             ping = thời gian phản hồi (ms), chưa đo được thì không có
+ *   'message' (object JSON từ server)
  *
  * Đường dẫn bsnet: biến môi trường BATTLESHIP_NETC, mặc định client/netc/bin/bsnet.
  */
@@ -54,9 +52,9 @@ class CNetClient extends EventEmitter {
     return true;
   }
 
-  #emitStatus(state, detail = '') {
+  #emitStatus(state, detail = '', ping = undefined) {
     this.connected = state === 'connected';
-    this.emit('status', { state, detail, host: this.host, port: this.port });
+    this.emit('status', { state, detail, host: this.host, port: this.port, ping });
   }
 
   #spawn() {
@@ -65,7 +63,7 @@ class CNetClient extends EventEmitter {
     });
     this.child = child;
 
-    // Mỗi dòng stdout là một JSON: {"kind":"status",...} hoặc {"kind":"message","msg":{...}}
+    // Mỗi dòng stdout là một JSON: {"kind":"status",...} {"kind":"message","msg":{...}} hoặc {"kind":"ping","ms":24}
     readline.createInterface({ input: child.stdout }).on('line', (line) => {
       let obj;
       try {
@@ -76,6 +74,8 @@ class CNetClient extends EventEmitter {
       }
       if (obj.kind === 'status') {
         this.#emitStatus(obj.state, obj.detail);
+      } else if (obj.kind === 'ping') {
+        this.#emitStatus('connected', '', obj.ms);
       } else if (obj.kind === 'message') {
         this.emit('message', obj.msg);
       }

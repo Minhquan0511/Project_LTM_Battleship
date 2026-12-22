@@ -1,14 +1,8 @@
 /**
- * net-smoke-test.cjs - Kiểm tra nhanh giao thức với server C (không cần Electron).
+ * Kiểm tra nhanh giao thức với server C, không cần Electron: PING, ECHO,
+ * bản tin bị chia nhỏ, hai bản tin dính liền, JSON sai, type lạ, chưa đăng nhập.
  *
  * Chạy server trước (cd server && make run), rồi:  npm run test:net
- *
- * Kiểm tra:
- *   1. PING -> PONG
- *   2. ECHO trả lại đúng dữ liệu (có tiếng Việt)
- *   3. Bản tin bị chia nhỏ: gửi từng byte một
- *   4. Hai bản tin dính liền trong một lần write
- *   5. JSON sai -> BAD_JSON, type lạ -> UNKNOWN_TYPE, chưa đăng nhập -> NOT_LOGGED_IN
  */
 'use strict';
 
@@ -52,7 +46,7 @@ function rawFrame(text) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Ket noi rieng: kiem tra dong thoi, FIN va header khong hop le.
+// Kết nối riêng để kiểm tra nhiều client cùng lúc, client đóng kết nối và header không hợp lệ
 function exchange(frame, finish = false) {
   return new Promise((resolve, reject) => {
     const s = net.createConnection({ host: HOST, port: PORT });

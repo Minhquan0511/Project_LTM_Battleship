@@ -1,20 +1,14 @@
 /**
- * bridge.ts - Đường truyền giữa React và server.
+ * Đường truyền giữa React và server. Có hai cách nối, cùng một giao diện NetBridge:
  *
- * Có hai loại cầu nối, cùng một giao diện NetBridge:
+ * - Electron (bình thường): dùng window.battleship trong electron/preload.cjs,
+ *   phần TCP do chương trình C bsnet lo.
+ * - WebSocket (chỉ để thử giao diện trên trình duyệt), nối tới mock server:
+ *     npm run mock   rồi   npm run dev:web
+ *     mở http://localhost:5173/?ws=ws://127.0.0.1:5501#login
+ *   Server C không có cổng WebSocket.
  *
- *   1. Electron (bình thường): window.battleship do electron/preload.cjs cung cấp.
- *      Socket TCP nằm trong chương trình C netc/bin/bsnet do Electron main chạy
- *      (electron/net/cNetClient.cjs).
- *
- *   2. WebSocket (chỉ để phát triển giao diện trên trình duyệt):
- *      npm run mock   rồi   npm run dev:web
- *      mở http://localhost:5173/?ws=ws://127.0.0.1:5501#login
- *      Mock server (scripts/mock-server.cjs) mở thêm cổng WebSocket 5501.
- *      Server C không có cổng này - chỉ app Electron nói chuyện được với server C.
- *
- * Không có cầu nối nào (mở bằng trình duyệt thường) thì app chạy chế độ
- * xem thiết kế với dữ liệu mẫu như bản Figma.
+ * Không có đường nối nào thì app chạy chế độ xem thiết kế với dữ liệu mẫu.
  */
 
 export type NetState = 'connecting' | 'connected' | 'disconnected' | 'offline';
@@ -24,6 +18,8 @@ export interface NetStatus {
   detail?: string;
   host?: string;
   port?: number;
+  /** RTT (ms) từ lúc gửi PING tới lúc nhận PONG */
+  ping?: number;
 }
 
 /** Một bản tin JSON giữa client và server (xem docs/protocol.md) */
@@ -50,8 +46,8 @@ declare global {
 }
 
 /**
- * Cầu nối WebSocket cho chế độ dev trên trình duyệt.
- * Bắt chước bsnet (netc/src/main.c): tự kết nối lại và tự gửi AUTH_RESUME khi có session_id.
+ * Kết nối WebSocket khi chạy thử trên trình duyệt.
+ * Giống bsnet: tự kết nối lại và tự gửi AUTH_RESUME khi có session_id.
  */
 function createWsBridge(url: string): NetBridge {
   const messageListeners = new Set<(m: WireMessage) => void>();
@@ -85,7 +81,7 @@ function createWsBridge(url: string): NetBridge {
       if (msg.type === 'PONG') return;
       if (msg.type === 'AUTH_LOGIN' && msg.ok && msg.data?.session_id) sessionId = msg.data.session_id;
       else if (msg.type === 'AUTH_LOGOUT' && msg.ok) sessionId = null;
-      else if (msg.type === 'AUTH_RESUME' && !msg.ok) sessionId = null;
+      else if ((msg.type === 'AUTH_RESUME' && !msg.ok) || msg.type === 'SESSION_KICKED') sessionId = null;
       messageListeners.forEach((cb) => cb(msg));
     };
     ws.onclose = () => {

@@ -11,7 +11,7 @@ const MY_ELO = 1240;
 /** Ghép được đối thủ sau 24 giây chờ (giả lập máy chủ) */
 const MATCH_AT = 24;
 
-/** "12 · Đang tìm trận" */
+/** Màn Đang tìm trận */
 export function MatchmakingScreen({ onNavigate }: { onNavigate: (s: Screen) => void }) {
   const [waited, setWaited] = useState(18);
 

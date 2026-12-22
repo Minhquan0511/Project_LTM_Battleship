@@ -1,19 +1,18 @@
-/* "05 · Trận đấu" */
+/* Màn Trận đấu */
 .turn-timer {
   width: 264px;
   height: 76px;
   margin-top: 32px;
-  display: grid;
-  grid-template-columns: 123px auto; /* đồng hồ tại x 141 */
-  align-items: start;
-  padding-left: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
   background: var(--color-cream);
   border: 2px solid var(--color-ink);
   border-radius: var(--radius-card);
 }
 
 .turn-timer__label {
-  margin-top: 12px;
   font-size: 10px;
   font-weight: 800;
   color: #897331;
@@ -21,7 +20,6 @@
 }
 
 .turn-timer__value {
-  margin-top: 15px;
   font-size: 31px;
 }
 
@@ -34,10 +32,10 @@
   grid-template-columns: 496px 496px 304px;
   column-gap: 24px;
   align-items: start;
-  margin-top: 24.54px; /* y 142 */
+  margin-top: 24.54px; /* y = 142 theo Figma */
 }
 
-/* ---- Thẻ vùng biển ---- */
+/* Thẻ vùng biển */
 .sea-card {
   height: 574px;
   display: flex;
@@ -66,7 +64,6 @@
   width: 111px;
   height: 29px;
   margin-top: 6px;
-  padding-left: 13px;
   background: var(--color-mint);
   border-radius: 15px;
   font-size: 11px;
@@ -79,7 +76,7 @@
 }
 
 .sea-card__sub {
-  margin-top: 2.95px; /* y 60 */
+  margin-top: 2.95px; /* y = 60 theo Figma */
   font-size: 13px;
 }
 
@@ -95,7 +92,7 @@
   height: 26px;
   display: flex;
   align-items: center;
-  padding-left: 6px;
+  justify-content: center;
   background: var(--color-yellow);
   border: 2px solid var(--color-ink);
   border-radius: 8px;
@@ -105,7 +102,7 @@
   pointer-events: none;
 }
 
-/* ---- Chú giải: x 78 · 199 · 325, y 519 ---- */
+/* Chú giải: x 78 · 199 · 325, y 519 */
 .sea-legend {
   display: grid;
   grid-template-columns: 121px 126px auto;
@@ -132,7 +129,7 @@
   border-radius: 3px;
 }
 
-/* ---- Điều khiển khai hỏa: 1016 × 72, y 738 ---- */
+/* Điều khiển khai hỏa: 1016 × 72, y 738 */
 .fire-bar {
   grid-column: 1 / span 2;
   height: 72px;
@@ -176,8 +173,8 @@
   height: 50px;
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding-left: 20px;
+  justify-content: center;
+  gap: 12px;
   background: var(--color-yellow);
   border: 2px solid var(--color-ink);
   border-radius: var(--radius-button);
@@ -199,7 +196,7 @@
   opacity: 0.55;
 }
 
-/* ---- Cột phải ---- */
+/* Cột phải */
 .battle__side {
   grid-column: 3;
   grid-row: 1 / span 2;
@@ -227,7 +224,7 @@
   display: grid;
   grid-template-columns: 170px auto; /* "Thân thiện" tại x 188 */
   align-items: start;
-  margin-top: 12.63px; /* y 47 */
+  margin-top: 12.63px; /* y = 47 theo Figma */
 }
 
 .match-info__clock {
@@ -235,14 +232,14 @@
 }
 
 .match-info__mode {
-  margin-top: 12px; /* y 59 */
+  margin-top: 12px; /* y = 59 theo Figma */
   font-size: 12px;
   font-weight: 800;
   color: #436e8a;
 }
 
 .match-info__caption {
-  margin-top: 1.14px; /* y 93 */
+  margin-top: 1.14px; /* y = 93 theo Figma */
   font-size: 11px;
 }
 
@@ -265,7 +262,7 @@
 
 .sea-log {
   list-style: none;
-  margin: 16.76px 0 0; /* y 67 */
+  margin: 16.76px 0 0; /* y = 67 theo Figma */
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -318,7 +315,7 @@
   font-size: 10px;
 }
 
-/* ---- Tám chuyện ---- */
+/* Tám chuyện */
 .side-card--chat {
   height: 266px;
 }
@@ -421,7 +418,7 @@
   opacity: 0.6;
 }
 
-/* ---- Khung 22: chọn lại ô đã bắn ---- */
+/* Báo ô đã bắn rồi */
 .page-header__subtitle.is-error {
   color: var(--color-error-ink);
 }
@@ -450,7 +447,7 @@
   color: #8fa5b2;
 }
 
-/* ---- Khung 19: đồng hồ kết nối lại ---- */
+/* Đồng hồ chờ kết nối lại */
 .reconnect {
   display: flex;
   flex-direction: column;
@@ -465,12 +462,12 @@
 }
 
 .reconnect__label {
-  margin-top: -0.07px; /* y 70 */
+  margin-top: -0.07px; /* y = 70 theo Figma */
   font-size: 13px;
 }
 
 .reconnect__warn {
-  margin-top: 24.27px; /* y 112 */
+  margin-top: 24.27px; /* y = 112 theo Figma */
   font-size: 13px;
   color: #b8644d;
 }

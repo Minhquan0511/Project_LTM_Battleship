@@ -13,7 +13,7 @@ type Filter = 'all' | 'win' | 'loss';
 const COLS = [12, 156, 422, 626, 766, 932, 1120];
 const HEAD = ['MÃ TRẬN', 'ĐỐI THỦ', 'NGÀY / GIỜ', 'KẾT QUẢ', 'THỜI LƯỢNG', 'THAY ĐỔI ELO', 'CHI TIẾT'];
 
-/** "53 · Lịch sử đấu đầy đủ" - đã đăng nhập thì lấy HISTORY_LIST */
+/** Màn Lịch sử đấu, đã đăng nhập thì lấy từ HISTORY_LIST */
 export function History2Screen({ onNavigate, live = false }: { onNavigate: (s: Screen) => void; live?: boolean }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');

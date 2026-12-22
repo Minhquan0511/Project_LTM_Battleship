@@ -1,10 +1,6 @@
 /*
- * user_repo.c - Truy vấn bảng Users.
- *
- * Người làm: Nguyễn Minh Quân (mục 3, 4)
- *
- * Luôn dùng sqlite3_prepare_v2 + sqlite3_bind_* (không ghép chuỗi SQL)
- * để tránh SQL injection.
+ * Truy vấn bảng Users.
+ * Dùng sqlite3_bind_* để truyền giá trị, không ghép chuỗi, để tránh SQL injection.
  */
 #include "db.h"
 #include <stdio.h>

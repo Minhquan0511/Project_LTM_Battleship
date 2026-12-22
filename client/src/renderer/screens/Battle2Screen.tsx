@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { boardArt, icons } from '../assets';
-import { Board, CellMark } from '../components/Board';
+import { Board, CellMark, ShotMark } from '../components/Board';
+import { NetLabel } from '../components/NetLabel';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { BoardShip } from '../components/Ship';
 import type { Shots } from '../game/battle';
@@ -32,7 +33,7 @@ interface Props {
   initialOverlay?: Battle2Overlay;
   /** Thẻ cuối cột phải trong lượt của bạn */
   turnCard?: SideCard;
-  /** Khung 55, 61: tiêu đề bàn cờ viết hoa "BÀN CỜ CỦA TÔI / ĐỐI PHƯƠNG" */
+  /** Viết hoa tiêu đề bàn cờ: "BÀN CỜ CỦA TÔI / ĐỐI PHƯƠNG" */
   boardCaps?: boolean;
   modeLabel?: string;
   /** Dữ liệu thật: lượt, phát bắn, kết quả đều lấy từ server (session.ts) */
@@ -53,12 +54,11 @@ function seed(fleet: Fleet, cells: Array<[number, number]>): Shots {
 const H7 = { col: 7, row: 6 };
 
 /**
- * Trận đấu phiên bản 2 – một màn với máy trạng thái lượt:
- * 55/61 lượt của bạn → 35 đang xử lý → 62 phản hồi → 34 lượt đối phương / 27 AI đang nghĩ;
- * 43 hết giờ; 31 mất kết nối → 33 hết hạn hoặc 32 khôi phục; 67 xác nhận đầu hàng.
+ * Màn trận đấu. Mỗi lượt đi qua các trạng thái:
+ * lượt của bạn → đang xử lý → kết quả → lượt đối phương (hoặc AI đang nghĩ).
+ * Ngoài ra có: hết giờ, mất kết nối, đã khôi phục, hết hạn kết nối lại, xác nhận đầu hàng.
  */
 export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPhase = 'turn', initialOverlay = null, turnCard = 'players', boardCaps = false, modeLabel, live = false }: Props) {
-  /* ---------- Dữ liệu thật từ server ---------- */
   const match = useSession((s) => s.match);
   const user = useSession((s) => s.user);
   const net = useSession((s) => s.net);
@@ -141,7 +141,7 @@ export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPha
     return () => window.clearInterval(id);
   }, [real]);
 
-  // Hết giờ lượt → khung 43 (trận thật: server gửi TURN_TIMEOUT)
+  // Hết giờ lượt khi xem thiết kế (trận thật: server gửi TURN_TIMEOUT)
   useEffect(() => {
     if (real) return;
     if (phase === 'turn' && secondsLeft === 0) {
@@ -195,7 +195,6 @@ export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPha
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, overlay]);
 
-  /* ---------- Giá trị hiển thị: trận thật hoặc mô phỏng ---------- */
   const vPhase: Battle2Phase = real ? match.phase : phase;
   const vPlayerShots: Shots = real ? match.myShots : playerShots;
   const vEnemyShots: Shots = real ? match.enemyShots : enemyShots;
@@ -312,13 +311,13 @@ export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPha
 
   const sideCard: 'players' | 'chat' | 'restored' | 'server' | 'ai' =
     vPhase === 'turn' ? card : mode === 'ai' ? 'ai' : 'server';
-  const connectionPill = !real
-    ? '●  Kết nối ổn định'
-    : netDown
-      ? '●  Đang kết nối lại…'
-      : !opponentOnline
-        ? '●  Đối thủ mất kết nối'
-        : '●  Kết nối ổn định';
+  const connectionPill = netDown ? (
+    <NetLabel text="Đang kết nối lại…" off />
+  ) : real && !opponentOnline ? (
+    <NetLabel text="Đối thủ mất kết nối" off />
+  ) : (
+    <NetLabel text="Kết nối ổn định" ping={real ? net.ping : undefined} />
+  );
 
   const surrender = () => setOverlay('surrender');
 
@@ -353,15 +352,7 @@ export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPha
               })}
               {Object.entries(vEnemyShots).map(([key, res]) => {
                 const [c, r] = key.split(',').map(Number);
-                return res === 'hit' ? (
-                  <CellMark key={key} col={c} row={r} cell={CELL} size={20}>
-                    <img src={boardArt.hitSmall} alt="" />
-                  </CellMark>
-                ) : (
-                  <CellMark key={key} col={c} row={r} cell={CELL} size={6}>
-                    <img src={boardArt.miss} alt="" />
-                  </CellMark>
-                );
+                return <ShotMark key={key} col={c} row={r} cell={CELL} kind={res} />;
               })}
             </Board>
           </div>
@@ -400,27 +391,8 @@ export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPha
               {Object.entries(vPlayerShots).map(([key, res]) => {
                 const [c, r] = key.split(',').map(Number);
                 const fresh = vPhase === 'result' && vLastShot && vLastShot.col === c && vLastShot.row === r;
-                if (res === 'miss')
-                  return (
-                    <CellMark key={key} col={c} row={r} cell={CELL} size={fresh ? 34 : 6} className={fresh ? 'board__mark--fresh' : undefined}>
-                      <img src={boardArt.miss} alt="" style={fresh ? { width: 6, height: 6 } : undefined} />
-                    </CellMark>
-                  );
-                if (fresh)
-                  return (
-                    <CellMark key={key} col={c} row={r} cell={CELL} size={34} className="board__mark--fresh">
-                      <img src={boardArt.hit} alt="" />
-                    </CellMark>
-                  );
-                return vEnemySunk.has(vEnemyOwner.get(key)!) ? (
-                  <CellMark key={key} col={c} row={r} cell={CELL} size={32} className="board__mark--sunk">
-                    <img src={boardArt.sunk} alt="" />
-                  </CellMark>
-                ) : (
-                  <CellMark key={key} col={c} row={r} cell={CELL} size={24}>
-                    <img src={boardArt.hit} alt="" />
-                  </CellMark>
-                );
+                const kind = res === 'hit' && vEnemySunk.has(vEnemyOwner.get(key)!) ? 'sunk' : res;
+                return <ShotMark key={key} col={c} row={r} cell={CELL} kind={kind} fresh={!!fresh} />;
               })}
               {target && (vPhase === 'turn' || vPhase === 'processing') && (
                 <CellMark col={target.col} row={target.row} cell={CELL} size={34} className={`board__mark--target${targetTaken && isTurn ? ' is-invalid' : ''}`}>
@@ -533,7 +505,7 @@ export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPha
               <button type="button" className="b2-card__btn" style={at(14, 166, 272, 40, { borderRadius: 18 })} onClick={surrender}>
                 Đầu hàng
               </button>
-              <span className="b2-card__pill" style={at(14, 216, 272, 32, { borderRadius: 18, paddingLeft: 28, fontSize: 14, fontWeight: 800 })}>
+              <span className="b2-card__pill" style={at(14, 216, 272, 32, { borderRadius: 18, fontSize: 14, fontWeight: 800 })}>
                 {connectionPill}
               </span>
             </section>
@@ -577,10 +549,10 @@ export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPha
                   </>
                 )}
               </p>
-              <button type="button" className="b2-card__btn" style={at(18, 158, 264, 40, { borderRadius: 20, paddingTop: 0 })} onClick={surrender}>
+              <button type="button" className="b2-card__btn" style={at(18, 158, 264, 40, { borderRadius: 20 })} onClick={surrender}>
                 Đầu hàng
               </button>
-              <span className="b2-card__pill" style={at(18, 210, 264, 36, { borderRadius: 20, paddingLeft: 26, fontSize: 15 })}>
+              <span className="b2-card__pill" style={at(18, 210, 264, 36, { borderRadius: 20, fontSize: 15 })}>
                 {connectionPill}
               </span>
             </section>
@@ -656,7 +628,7 @@ export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPha
   );
 }
 
-/** Khung 31 (mất kết nối) và 33 (hết thời gian kết nối lại) */
+/** Lớp phủ khi mất kết nối hoặc hết thời gian kết nối lại */
 function ConnectionOverlay({
   expired,
   seconds,

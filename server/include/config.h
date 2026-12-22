@@ -1,5 +1,5 @@
 /*
- * config.h - Đọc file cấu hình server.conf (định dạng key = value).
+ * Đọc file cấu hình server.conf (dạng key = value).
  */
 #ifndef CONFIG_H
 #define CONFIG_H

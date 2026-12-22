@@ -21,9 +21,7 @@ const shipSpan = (fleet: Fleet, id: ShipId) => {
   return `${label(cells[0])}–${label(cells[cells.length - 1])}`;
 };
 
-/**
- * "57 · Xem lại · Đầu trận", "58 · Đang phát", "65 · Tạm dừng", "59 · Cuối trận".
- */
+/** Màn xem lại trận đấu: đầu trận, đang phát, tạm dừng, cuối trận */
 export function Replay2Screen({
   onNavigate,
   initialTurn,

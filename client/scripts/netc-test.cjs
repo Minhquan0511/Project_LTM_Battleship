@@ -1,22 +1,15 @@
 /**
- * netc-test.cjs - Kiểm thử phần mạng viết bằng C (netc/bin/bsnet) qua đúng lớp
- * CNetClient mà Electron dùng.
+ * Kiểm thử chương trình mạng bsnet qua lớp CNetClient mà Electron dùng.
  *
- * Cần server đang chạy (server C hoặc mock server) ở 127.0.0.1:5500.
+ * Cần server (server C hoặc mock server) đang chạy ở 127.0.0.1:5500, rồi:
  *   npm run build:netc && npm run test:netc
  *
  * Người chơi A đi qua một proxy TCP để test cắt được kết nối của riêng A:
  *   A: bsnet -> proxy (5599) -> server (5500)
  *   B: bsnet -> server (5500)
  *
- * Kiểm tra:
- *   1. kết nối, đăng kí, đăng nhập qua bsnet
- *   2. PING tự gửi mỗi 5s, PONG không được chuyển lên
- *   3. proxy cắt kết nối A giữa trận -> bsnet tự kết nối lại, tự gửi AUTH_RESUME, nhận MATCH_SYNC
- *   4. proxy "rút dây" (giữ socket nhưng không chuyển dữ liệu) -> sau 15s bsnet tự phát hiện và nối lại
- *   5. đóng stdin -> bsnet thoát
- *   6. tắt hẳn app giữa trận (mất session_id) -> app mới AUTH_LOGIN bằng mật khẩu
- *      -> nhận lại phiên, MATCH_SYNC; phiên còn kết nối thì vẫn ALREADY_LOGGED_IN
+ * Kiểm tra: đăng nhập, PING tự động, tự kết nối lại và vào lại trận khi bị cắt mạng
+ * hoặc "rút dây", đóng stdin thì thoát, đăng nhập lại sau khi tắt app giữa trận.
  */
 'use strict';
 
@@ -49,7 +42,7 @@ function check(name, cond, detail) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/* ---------- Proxy TCP cắt được kết nối ---------- */
+/* Proxy TCP có thể cắt kết nối */
 
 function startProxy() {
   const pairs = [];
@@ -70,13 +63,14 @@ function startProxy() {
   return new Promise((resolve) => {
     server.listen(PROXY_PORT, '127.0.0.1', () => resolve({
       cut() { for (const p of pairs.splice(0)) { p.client.destroy(); p.upstream.destroy(); } },
-      // Giữ socket cũ "chết lặng"; kết nối MỚI thì chuyển tiếp bình thường
+      // Kết nối cũ vẫn bị treo, chỉ kết nối mới được chuyển tiếp
       unplug() {
         blackhole = true;
         const stale = pairs.splice(0);
         server.removeAllListeners('connection');
         server.on('connection', (client) => {
           const upstream = net.connect(PORT, HOST);
+          pairs.push({ client, upstream });
           client.pipe(upstream);
           upstream.pipe(client);
           client.on('error', () => {});
@@ -89,7 +83,7 @@ function startProxy() {
   });
 }
 
-/* ---------- Bọc CNetClient cho dễ test ---------- */
+/* Bọc CNetClient để test chờ được từng bản tin */
 
 function makePlayer(name, port) {
   const c = new CNetClient(HOST, port);
@@ -155,6 +149,7 @@ async function main() {
   console.log('PING / PONG (cho 6 giay)');
   await sleep(6000);
   check('PONG khong duoc chuyen len giao dien', a.pongs === 0 && b.pongs === 0, { a: a.pongs, b: b.pongs });
+  check('co ping (RTT)', a.statuses.some((s) => s.ping >= 0) && b.statuses.some((s) => s.ping >= 0));
   check('van ket noi sau 6 giay', a.c.connected && b.c.connected);
 
   console.log('Vao tran');
@@ -198,7 +193,22 @@ async function main() {
   x.c.connect();
   await x.waitStatus((s) => s.state === 'connected', 5000);
   let lx = await x.request('AUTH_LOGIN', { username: ua, password: '123456' });
-  check('bi tu choi ALREADY_LOGGED_IN', lx.error?.code === 'ALREADY_LOGGED_IN', lx);
+  check('thiet bi moi vao luon, state IN_GAME', lx.ok && lx.data.state === 'IN_GAME', lx);
+  check('thiet bi moi nhan MATCH_SYNC', (await x.event('MATCH_SYNC', 3000))?.data.match_id === matchId);
+  check('thiet bi cu nhan SESSION_KICKED', await a.event('SESSION_KICKED', 3000));
+  proxy.cut();
+  await a.waitStatus((s) => s.state === 'disconnected', 3000);
+  check('thiet bi cu noi lai mang', await a.waitStatus((s) => s.state === 'connected', 5000));
+  check('nhung khong gui AUTH_RESUME', !(await a.waitFor((m) => m.type === 'AUTH_RESUME', 1000)));
+
+  console.log('Dang xuat giua tran roi dang nhap lai');
+  b.inbox.length = 0;
+  await x.request('AUTH_LOGOUT');
+  check('B nhan OPPONENT_DISCONNECTED', await b.event('OPPONENT_DISCONNECTED', 3000));
+  lx = await a.request('AUTH_LOGIN', { username: ua, password: '123456' });
+  check('dang nhap lai vao dung tran', lx.data?.state === 'IN_GAME' && (await a.event('MATCH_SYNC', 3000))?.data.match_id === matchId, lx);
+  lx = await a.request('AUTH_LOGIN', { username: ua, password: '123456' });
+  check('dang nhap lai tren cung ket noi (tai lai trang)', lx.data?.state === 'IN_GAME', lx);
 
   console.log('Tat han app A giua tran, mo app moi dang nhap lai');
   b.inbox.length = 0;
@@ -215,7 +225,7 @@ async function main() {
   const hx = await x.request('HISTORY_LIST', {});
   check('app moi gui tiep binh thuong', hx.ok, hx);
   const lb2 = await x.request('AUTH_LOGIN', { username: ub, password: '123456' });
-  check('dang nhap B (dang ket noi) o noi khac van bi tu choi', lb2.error?.code === 'ALREADY_LOGGED_IN', lb2);
+  check('doi sang tai khoan B: vao luon, B cu bi day ra', lb2.ok && lb2.data.user_id === idB && (await b.event('SESSION_KICKED', 3000)), lb2);
   x.c.close();
   b.c.close();
   proxy.close();

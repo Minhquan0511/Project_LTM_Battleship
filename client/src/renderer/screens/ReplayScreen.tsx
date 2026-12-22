@@ -10,7 +10,7 @@ import './ReplayScreen.css';
 
 const TRACK = 352;
 
-/** "16 · Xem lại trận đấu" – bắt đầu tại lượt 18 như thiết kế */
+/** Màn Xem lại trận đấu, bắt đầu tại lượt 18 như thiết kế */
 export function ReplayScreen({ onNavigate }: { onNavigate: (s: Screen) => void }) {
   const r = useReplay(REPLAY_V1, 18);
   const { state } = r;
@@ -196,11 +196,11 @@ function logText(e: { by: 'me' | 'enemy'; result: 'hit' | 'miss'; sank?: string 
 function Legend({ own }: { own?: boolean }) {
   return (
     <>
-      <img src={boardArt.legendHit} width={9} height={9} alt="" style={at(78, 524)} />
+      <img src={boardArt.hit} width={14} height={14} alt="" style={at(75, 521)} />
       <span className="abs replay-legend" style={at(94, 519)}>
         Bắn trúng
       </span>
-      <img src={boardArt.miss} width={6} height={6} alt="" style={at(199, 526)} />
+      <img src={boardArt.miss} width={12} height={12} alt="" style={at(196, 522)} />
       <span className="abs replay-legend" style={at(213, 519)}>
         Bắn trượt
       </span>

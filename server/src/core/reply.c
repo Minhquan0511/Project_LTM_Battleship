@@ -1,8 +1,6 @@
 /*
- * reply.c - Tạo và xếp hàng gửi các bản tin JSON.
- *
- * Các hàm ở đây chỉ đưa dữ liệu vào out_buf; việc gửi thật sự do vòng
- * select() trong main.c thực hiện (conn_flush).
+ * Tạo các bản tin JSON và đưa vào bộ đệm ghi.
+ * Việc gửi thật do vòng select() trong main.c thực hiện (conn_flush).
  */
 #include <stdlib.h>
 #include <string.h>
@@ -27,7 +25,7 @@ int reply_send_json(client_t *c, cJSON *msg)
         log_write(LOG_WARNING, c->conn_id, c->user_id, NULL,
                   "bo dem ghi day hoac ban tin qua lon, dong ket noi");
         c->should_close = 1;
-        c->out_len = 0; /* client cham: dong ngay, khong cho gui buffer da day */
+        c->out_len = 0; /* client nhận quá chậm: đóng ngay, bỏ dữ liệu chờ gửi */
     }
     free(text);
     return r;

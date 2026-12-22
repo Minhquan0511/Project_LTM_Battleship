@@ -1,13 +1,5 @@
 /*
- * crypto.c - Sinh số ngẫu nhiên và băm mật khẩu.
- *
- * Người làm: Nguyễn Minh Quân (mục 3, 4)
- *
- * Gợi ý:
- *   - Ngẫu nhiên an toàn: getrandom(buf, n, 0)  (#include <sys/random.h>)
- *     KHÔNG dùng rand() cho salt hay session_id.
- *   - Băm mật khẩu: PKCS5_PBKDF2_HMAC(password, -1, salt, salt_len,
- *                    100000, EVP_sha256(), 32, out)  (#include <openssl/evp.h>)
+ * Sinh số ngẫu nhiên và băm mật khẩu bằng OpenSSL.
  */
 #include "util.h"
 #include <string.h>

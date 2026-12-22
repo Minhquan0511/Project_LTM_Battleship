@@ -1,9 +1,6 @@
 /*
- * session.c - Quản lí phiên đăng nhập.
- *
- * Phiên lưu trong mảng cố định MAX_SESSIONS, session_id sinh bằng
- * crypto_random_hex(), mỗi user chỉ 1 phiên.
- * Trâm (mục 19, đã xong): phần mất kết nối giữa trận trong session_on_disconnect.
+ * Quản lí phiên đăng nhập.
+ * Phiên lưu trong mảng cố định, mỗi user chỉ có 1 phiên.
  */
 #include <stddef.h>
 #include <string.h>
@@ -93,10 +90,8 @@ void session_on_disconnect(client_t *c)
 
     s->client = NULL;
 
-    /* Trâm - mục 19: mất kết nối giữa trận -> GIỮ phiên và trận.
-     * match_on_disconnect: chuyển DISCONNECTED_IN_GAME, dừng đồng hồ lượt,
-     * báo OPPONENT_DISCONNECTED cho đối thủ, đặt hạn chót kết nối lại.
-     * Quá hạn thì match_tick() (timers.c) xử thua RECONNECT_TIMEOUT. */
+    /* Mất kết nối giữa trận: giữ phiên và trận, chờ người chơi kết nối lại.
+     * Quá hạn thì match_tick() xử thua. */
     if (s->state == PLAYER_IN_GAME || s->state == PLAYER_PLACING_SHIPS) {
         match_t *m = match_find(s->match_id);
         if (m != NULL) {

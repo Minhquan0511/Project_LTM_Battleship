@@ -1,10 +1,9 @@
 /*
- * dispatcher.c - Kiểm tra JSON và chuyển bản tin tới handler.
+ * Kiểm tra JSON và chuyển bản tin tới handler.
  *
- * Muốn thêm một loại bản tin mới:
- *   1. Viết handler trong handlers/xxx.c và khai báo trong handlers.h
- *   2. Thêm một dòng vào bảng g_routes bên dưới
- *   3. Cập nhật docs/protocol.md và client/src/api/protocol.js
+ * Thêm loại bản tin mới: viết handler, khai báo trong handlers.h rồi thêm
+ * một dòng vào bảng g_routes. Cập nhật cả docs/protocol.md và
+ * client/src/renderer/net/protocol.ts.
  */
 #include <stdio.h>
 #include <string.h>
@@ -14,8 +13,6 @@
 #include "handlers.h"
 #include "reply.h"
 #include "log.h"
-
-/* ---------- Các handler hệ thống (không cần đăng nhập) ---------- */
 
 /* PING -> PONG: client dùng để kiểm tra kết nối còn sống */
 static void handle_ping(client_t *c, const char *type, int req_id, cJSON *data)
@@ -27,13 +24,13 @@ static void handle_ping(client_t *c, const char *type, int req_id, cJSON *data)
     reply_ok(c, "PONG", req_id, out);
 }
 
-/* ECHO: trả lại nguyên "data", dùng để test đường truyền khi chưa có chức năng nào */
+/* ECHO: trả lại nguyên "data", dùng để test đường truyền */
 static void handle_echo(client_t *c, const char *type, int req_id, cJSON *data)
 {
     reply_ok(c, type, req_id, cJSON_Duplicate(data, 1));
 }
 
-/* ---------- Bảng ánh xạ type -> handler ---------- */
+/* Bảng "type" -> handler */
 
 typedef struct {
     const char *type;
@@ -42,18 +39,18 @@ typedef struct {
 } route_t;
 
 static const route_t g_routes[] = {
-    /* hệ thống */
+    /* Hệ thống */
     { "PING",                handle_ping,                0 },
     { "ECHO",                handle_echo,                0 },
 
-    /* tài khoản & phiên (Quân) */
+    /* Tài khoản và phiên */
     { "AUTH_REGISTER",       handle_auth_register,       0 },
     { "AUTH_LOGIN",          handle_auth_login,          0 },
     { "AUTH_RESUME",         handle_auth_resume,         0 },
     { "AUTH_LOGOUT",         handle_auth_logout,         1 },
     { "ACCOUNT_GET_PROFILE", handle_account_get_profile, 1 },
 
-    /* sảnh chờ (Quân) */
+    /* Sảnh chờ */
     { "LOBBY_LIST",          handle_lobby_list,          1 },
     { "CHALLENGE_SEND",      handle_challenge_send,      1 },
     { "CHALLENGE_CANCEL",    handle_challenge_cancel,    1 },
@@ -62,7 +59,7 @@ static const route_t g_routes[] = {
     { "AI_MATCH_CREATE",     handle_ai_match_create,     1 },
     { "LEADERBOARD_GET",     handle_leaderboard_get,     1 },
 
-    /* trận đấu (Trâm) */
+    /* Trận đấu */
     { "MATCH_PLACE_SHIPS",   handle_match_place_ships,   1 },
     { "GAME_FIRE",           handle_game_fire,           1 },
     { "MATCH_SURRENDER",     handle_match_surrender,     1 },
@@ -89,7 +86,7 @@ void dispatcher_handle(client_t *c, const char *json, size_t len)
 {
     const char *end = NULL;
     cJSON *msg = cJSON_ParseWithLengthOpts(json, len, &end, 0);
-    /* Chi cho phep khoang trang JSON sau object, khong bo qua rac/NUL. */
+    /* Sau object JSON chỉ được có khoảng trắng, có kí tự khác thì báo lỗi */
     while (end && end < json + len &&
            (*end == ' ' || *end == '\t' || *end == '\r' || *end == '\n')) end++;
     if (msg == NULL || !cJSON_IsObject(msg) || end != json + len) {

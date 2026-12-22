@@ -15,6 +15,8 @@
  *   3. proxy cắt kết nối A giữa trận -> bsnet tự kết nối lại, tự gửi AUTH_RESUME, nhận MATCH_SYNC
  *   4. proxy "rút dây" (giữ socket nhưng không chuyển dữ liệu) -> sau 15s bsnet tự phát hiện và nối lại
  *   5. đóng stdin -> bsnet thoát
+ *   6. tắt hẳn app giữa trận (mất session_id) -> app mới AUTH_LOGIN bằng mật khẩu
+ *      -> nhận lại phiên, MATCH_SYNC; phiên còn kết nối thì vẫn ALREADY_LOGGED_IN
  */
 'use strict';
 
@@ -191,10 +193,30 @@ async function main() {
   check('MATCH_SYNC lan 2', await a.event('MATCH_SYNC', 3000));
   for (const p of stale) { p.client.destroy(); p.upstream.destroy(); }
 
-  console.log('Dong app');
+  console.log('Dang nhap trong khi phien cu con ket noi');
+  const x = makePlayer('X', PORT);
+  x.c.connect();
+  await x.waitStatus((s) => s.state === 'connected', 5000);
+  let lx = await x.request('AUTH_LOGIN', { username: ua, password: '123456' });
+  check('bi tu choi ALREADY_LOGGED_IN', lx.error?.code === 'ALREADY_LOGGED_IN', lx);
+
+  console.log('Tat han app A giua tran, mo app moi dang nhap lai');
+  b.inbox.length = 0;
   const exited = new Promise((r) => a.c.child.once('exit', () => r(true)));
   a.c.close();
   check('bsnet thoat khi dong stdin', await Promise.race([exited, sleep(2000).then(() => false)]));
+  check('B nhan OPPONENT_DISCONNECTED', await b.event('OPPONENT_DISCONNECTED', 3000));
+  lx = await x.request('AUTH_LOGIN', { username: ua, password: '123456' });
+  check('dang nhap lai nhan lai phien: ok, state IN_GAME, co session_id',
+    lx.ok && lx.data.state === 'IN_GAME' && typeof lx.data.session_id === 'string' && lx.data.user_id === idA, lx);
+  const sync3 = await x.event('MATCH_SYNC', 3000);
+  check('app moi nhan MATCH_SYNC dung tran', sync3?.data.match_id === matchId, sync3);
+  check('B nhan OPPONENT_RECONNECTED', await b.event('OPPONENT_RECONNECTED', 3000));
+  const hx = await x.request('HISTORY_LIST', {});
+  check('app moi gui tiep binh thuong', hx.ok, hx);
+  const lb2 = await x.request('AUTH_LOGIN', { username: ub, password: '123456' });
+  check('dang nhap B (dang ket noi) o noi khac van bi tu choi', lb2.error?.code === 'ALREADY_LOGGED_IN', lb2);
+  x.c.close();
   b.c.close();
   proxy.close();
 

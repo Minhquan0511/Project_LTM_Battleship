@@ -87,7 +87,7 @@ make test-auth  # test phần Quân: tài khoản, phiên, xếp hạng, ELO, AI
 Thử bằng tay với client dòng lệnh:
 
 ```bash
-./bin/test_client 127.0.0.1 5500
+./bin/test_client 127.0.0.1 5500   # gõ tay lâu quá 15 giây sẽ bị ngắt: đặt ping_timeout_sec = 0 trong server.conf khi thử kiểu này
 {"type":"PING","req_id":1}
 {"type":"ECHO","req_id":2,"data":{"hello":"world"}}
 ```

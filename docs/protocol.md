@@ -20,7 +20,7 @@ Kết nối TCP, mỗi bản tin gồm:
 - Giới hạn: `1 ≤ N ≤ 65536`. Ngoài khoảng này server gửi lỗi `MESSAGE_TOO_LARGE` rồi đóng kết nối.
 - Hai bên đều gom dữ liệu vào bộ đệm và chỉ xử lí khi đã đủ N byte, nên xử lí được cả bản tin bị chia nhỏ lẫn nhiều bản tin dính liền.
 - Server ghi dữ liệu qua bộ đệm riêng của từng client: `send()` gửi thiếu thì phần còn lại được gửi tiếp khi `select()` báo socket ghi được.
-- Client Electron gửi `PING` mỗi 5 giây. Server có thể đóng kết nối nếu quá `ping_timeout_sec` không nhận được gì.
+- Client (chương trình mạng `bsnet`) gửi `PING` mỗi 5 giây. Server có thể đóng kết nối nếu quá `ping_timeout_sec` không nhận được gì.
 
 ## 2. Khung bản tin
 
@@ -91,7 +91,7 @@ Kết nối TCP, mỗi bản tin gồm:
 | Bản tin | `data` gửi | Phản hồi `data` | Lỗi |
 |---|---|---|---|
 | `AUTH_REGISTER` | `username, password, confirm_password` | `{user_id}` | `USERNAME_EXISTS`, `INVALID_ACCOUNT_DATA` |
-| `AUTH_LOGIN` | `username, password` | `{session_id, user_id, username, elo}`, sau đó là `MATCH_SYNC` nếu phiên cũ đang giữ trận | `INVALID_CREDENTIALS`, `ALREADY_LOGGED_IN` |
+| `AUTH_LOGIN` | `username, password` | `{session_id, user_id, username, elo}`. Nếu nhận lại phiên đang mất kết nối giữa trận thì có thêm `state` và sau đó là `MATCH_SYNC` | `INVALID_CREDENTIALS`, `ALREADY_LOGGED_IN` |
 | `AUTH_LOGOUT` | – | `{}` (đang trong trận thì xử thua như đầu hàng) | – |
 | `AUTH_RESUME` | `session_id` | `{user_id, username, elo, state}`, sau đó là `MATCH_SYNC` nếu `state` là `IN_GAME` hoặc `PLACING_SHIPS` | `INVALID_SESSION` |
 | `ACCOUNT_GET_PROFILE` | – | `{user_id, username, elo, wins, losses, rank}` | – |

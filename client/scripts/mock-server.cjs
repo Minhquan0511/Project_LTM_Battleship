@@ -588,7 +588,10 @@ const ROUTES = {
       }
       attach(s, c);
       log(`[conn ${c.id}] ${u.username} dang nhap`);
-      reply(c, 'AUTH_LOGIN', req_id, { session_id: s.sid, user_id: u.id, username: u.username, elo: u.elo });
+      const m = s.matchId ? matches.get(s.matchId) : null;
+      const out = { session_id: s.sid, user_id: u.id, username: u.username, elo: u.elo };
+      if (m) out.state = m.phase === 'PLAYING' ? 'IN_GAME' : 'PLACING_SHIPS'; // nhận lại phiên giữa trận
+      reply(c, 'AUTH_LOGIN', req_id, out);
       resumeInMatch(s); // nếu phiên cũ đang giữ trận
       broadcastLobby();
     },

@@ -85,6 +85,8 @@ export interface LoginData {
   user_id: number;
   username: string;
   elo: number;
+  /** Có khi nhận lại phiên đang mất kết nối giữa trận: 'IN_GAME' | 'PLACING_SHIPS' | 'ONLINE' */
+  state?: string;
 }
 
 export interface ProfileData {

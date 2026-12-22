@@ -8,7 +8,9 @@
  * AUTH_LOGIN {username, password}
  *   -> ok {session_id, user_id, username, elo}
  *   |  lỗi INVALID_CREDENTIALS, ALREADY_LOGGED_IN
- *   (client Electron tự giữ session_id, xem electron/net/tcpClient.cjs)
+ *   Tài khoản đang có phiên mất socket giữa trận (chờ kết nối lại) thì đăng nhập
+ *   đúng mật khẩu sẽ nhận lại phiên đó: ok {session_id, ..., state} rồi MATCH_SYNC.
+ *   (client tự giữ session_id, xem client/netc/src/main.c)
  * AUTH_LOGOUT {}
  * AUTH_RESUME {session_id}
  *   -> ok {user_id, username, elo, state}  rồi gửi tiếp MATCH_SYNC nếu đang trong trận
@@ -61,6 +63,40 @@ void handle_auth_register(client_t *c, const char *type, int req_id, cJSON *data
     reply_ok(c, type, req_id, out);
 }
 
+/*
+ * Gắn socket c vào phiên s rồi cho người chơi quay lại trận (mục 19, Trâm).
+ * Dùng chung cho AUTH_RESUME (có session_id) và AUTH_LOGIN nhận lại phiên
+ * đang mất kết nối (có mật khẩu). with_session_id = 1 thì gửi kèm session_id
+ * để client nhớ lại (trường hợp AUTH_LOGIN: app đã tắt nên quên mất).
+ */
+static void resume_session(client_t *c, session_t *s, const char *type, int req_id, int with_session_id)
+{
+    /* Gắn socket mới vào phiên */
+    s->client = c;
+    c->user_id = s->user_id;
+
+    /* Trả thông tin phiên; state cho client biết có đang trong trận không */
+    match_t *m = match_find(s->match_id);
+    cJSON *out = cJSON_CreateObject();
+    if (with_session_id) {
+        cJSON_AddStringToObject(out, "session_id", s->session_id);
+    }
+    cJSON_AddNumberToObject(out, "user_id", s->user_id);
+    cJSON_AddStringToObject(out, "username", s->username);
+    cJSON_AddNumberToObject(out, "elo", s->elo);
+    cJSON_AddStringToObject(out, "state",
+                            m == NULL ? "ONLINE" : (m->phase == MATCH_PLAYING ? "IN_GAME" : "PLACING_SHIPS"));
+    reply_ok(c, type, req_id, out);
+    log_write(LOG_INFO, c->conn_id, s->user_id, type, "khoi phuc phien");
+
+    /* Đang trong trận -> chạy tiếp trận, gửi MATCH_SYNC, báo đối thủ */
+    if (m != NULL) {
+        match_on_resume(m, s->user_id, timers_now_ms());
+    } else {
+        s->state = PLAYER_ONLINE;
+    }
+}
+
 void handle_auth_login(client_t *c, const char *type, int req_id, cJSON *data)
 {
     if (c->user_id != NO_USER) { auth_error(c, type, req_id, "ALREADY_LOGGED_IN"); return; }
@@ -76,8 +112,16 @@ void handle_auth_login(client_t *c, const char *type, int req_id, cJSON *data)
         strlen(user.password_hash) != 64 || CRYPTO_memcmp(hash, user.password_hash, 64)) {
         auth_error(c, type, req_id, "INVALID_CREDENTIALS"); return;
     }
-    if (session_find_by_user(user.user_id)) {
-        auth_error(c, type, req_id, "ALREADY_LOGGED_IN"); return;
+    session_t *old = session_find_by_user(user.user_id);
+    if (old != NULL) {
+        /* Phiên cũ còn socket -> đang dùng ở nơi khác */
+        if (old->client != NULL) {
+            auth_error(c, type, req_id, "ALREADY_LOGGED_IN"); return;
+        }
+        /* Mục 19 (Trâm): phiên cũ mất socket giữa trận (tắt app, đang chờ 60 giây).
+         * Đúng mật khẩu thì nhận lại phiên đó thay cho session_id đã mất. */
+        resume_session(c, old, type, req_id, 1);
+        return;
     }
     session_t *s = session_create(user.user_id, user.username, user.elo, c);
     if (!s) { auth_error(c, type, req_id, "INTERNAL_ERROR"); return; }
@@ -103,7 +147,7 @@ void handle_auth_logout(client_t *c, const char *type, int req_id, cJSON *data)
 /*
  * AUTH_RESUME {session_id} - Trâm, mục 19.
  *
- * Client (electron/net/tcpClient.cjs) tự gửi bản tin này ngay sau khi kết nối
+ * Client (client/netc/src/main.c) tự gửi bản tin này ngay sau khi kết nối
  * lại được, nếu trước đó đã đăng nhập. Phiên đăng nhập tách rời socket nên
  * chỉ cần gắn socket mới vào phiên cũ là người chơi quay lại đúng chỗ.
  */
@@ -125,27 +169,8 @@ void handle_auth_resume(client_t *c, const char *type, int req_id, cJSON *data)
         s->client->should_close = 1;
     }
 
-    /* Bước 3: gắn socket mới vào phiên */
-    s->client = c;
-    c->user_id = s->user_id;
-
-    /* Bước 4: trả thông tin phiên; state cho client biết có đang trong trận không */
-    match_t *m = match_find(s->match_id);
-    cJSON *out = cJSON_CreateObject();
-    cJSON_AddNumberToObject(out, "user_id", s->user_id);
-    cJSON_AddStringToObject(out, "username", s->username);
-    cJSON_AddNumberToObject(out, "elo", s->elo);
-    cJSON_AddStringToObject(out, "state",
-                            m == NULL ? "ONLINE" : (m->phase == MATCH_PLAYING ? "IN_GAME" : "PLACING_SHIPS"));
-    reply_ok(c, type, req_id, out);
-    log_write(LOG_INFO, c->conn_id, s->user_id, type, "khoi phuc phien");
-
-    /* Bước 5: đang trong trận -> chạy tiếp trận, gửi MATCH_SYNC, báo đối thủ */
-    if (m != NULL) {
-        match_on_resume(m, s->user_id, timers_now_ms());
-    } else {
-        s->state = PLAYER_ONLINE;
-    }
+    /* Bước 3-5: gắn socket mới, trả thông tin phiên, đang trong trận thì gửi MATCH_SYNC */
+    resume_session(c, s, type, req_id, 0);
 }
 
 void handle_account_get_profile(client_t *c, const char *type, int req_id, cJSON *data)

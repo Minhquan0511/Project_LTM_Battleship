@@ -274,7 +274,7 @@ export function handleServerMessage(msg: WireMessage) {
 
   switch (msg.type) {
     /* ---- phiên ---- */
-    case 'AUTH_RESUME': // Electron main tự gửi khi kết nối lại
+    case 'AUTH_RESUME': // bsnet (client/netc) tự gửi khi kết nối lại
       if (msg.ok) {
         set({ user: { user_id: d.user_id, username: d.username, elo: d.elo } });
         showToast('Đã kết nối lại máy chủ.', 'info');
@@ -550,8 +550,14 @@ export async function login(username: string, password: string) {
   const res = await request<LoginData>(MSG.AUTH_LOGIN, { username, password });
   if (res.ok) {
     set({ user: { user_id: res.data.user_id, username: res.data.username, elo: res.data.elo } });
-    navigate('home2');
-    refreshLobby();
+    if (res.data.state === 'IN_GAME' || res.data.state === 'PLACING_SHIPS') {
+      // Nhận lại phiên đang mất kết nối giữa trận (mục 19): server gửi tiếp MATCH_SYNC,
+      // applyMatchSync sẽ chuyển sang màn trận đấu.
+      showToast('Đang quay lại trận đấu dang dở...', 'info');
+    } else {
+      navigate('home2');
+      refreshLobby();
+    }
   }
   return res;
 }

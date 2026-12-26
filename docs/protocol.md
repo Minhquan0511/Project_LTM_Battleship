@@ -86,7 +86,7 @@ Kết nối TCP, mỗi bản tin gồm:
 | `PING` | – | type `PONG`, `{server_time}` | – |
 | `ECHO` | bất kì | trả lại nguyên `data` | – |
 
-### 5.2 Tài khoản và phiên (Quân · `AUTH_RESUME`: Trâm)
+### 5.2 Tài khoản và phiên (Quân)
 
 | Bản tin | `data` gửi | Phản hồi `data` | Lỗi |
 |---|---|---|---|
@@ -96,7 +96,7 @@ Kết nối TCP, mỗi bản tin gồm:
 | `AUTH_RESUME` | `session_id` | `{user_id, username, elo, state}`, sau đó là `MATCH_SYNC` nếu `state` là `IN_GAME` hoặc `PLACING_SHIPS` | `INVALID_SESSION` |
 | `ACCOUNT_GET_PROFILE` | – | `{user_id, username, elo, wins, losses, rank}` | – |
 
-Quy tắc tài khoản: tên 3–20 kí tự gồm chữ, số hoặc `_`; mật khẩu tối thiểu 6 kí tự.
+Quy tắc tài khoản: tên 3–31 kí tự gồm chữ, số hoặc `_`; mật khẩu 6–128 kí tự và phải khớp `confirm_password`. Mật khẩu được băm PBKDF2-HMAC-SHA256 (salt 16 byte, 100.000 vòng lặp).
 
 `AUTH_LOGIN` khi tài khoản đã có phiên **không còn socket** (mất mạng, chưa hết hạn) thì gắn socket mới vào phiên đó, coi như kết nối lại.
 
@@ -112,7 +112,7 @@ Quy tắc tài khoản: tên 3–20 kí tự gồm chữ, số hoặc `_`; mật
 | `AI_MATCH_CREATE` | `difficulty: "EASY" \| "MEDIUM" \| "HARD"` | `{}`, sau đó là `MATCH_START` | `INVALID_STATE` |
 | `LEADERBOARD_GET` | `limit` | `{players: [{rank, user_id, username, elo, wins, losses}], me: {...cùng dạng}}` | – |
 
-### 5.4 Trận đấu (Trâm)
+### 5.4 Trận đấu (Trâm · kết nối lại, hết giờ lượt và `MATCH_SYNC`: Quân)
 
 | Bản tin | `data` gửi | Phản hồi `data` | Lỗi |
 |---|---|---|---|
@@ -121,7 +121,8 @@ Quy tắc tài khoản: tên 3–20 kí tự gồm chữ, số hoặc `_`; mật
 | `MATCH_SURRENDER` | `match_id` | `{}`, sau đó là `MATCH_END` | `NOT_IN_MATCH` |
 | `REMATCH_SEND` | `match_id` (trận vừa kết thúc) | `{}`. Đối thủ nhận `REMATCH_RECEIVED` | `MATCH_NOT_FOUND`, `OPPONENT_LEFT` |
 | `REMATCH_ACCEPT` | `match_id` | `{}`, sau đó cả hai nhận `MATCH_START` | `MATCH_NOT_FOUND`, `OPPONENT_LEFT` |
-| `REMATCH_DECLINE` | `match_id` | `{}` | – |
+| `REMATCH_DECLINE` | `match_id` | `{}`. Người đã xin nhận `REMATCH_CANCELLED` (`DECLINED`) | – |
+| `REMATCH_CANCEL` | `match_id` | `{}`. Người xin tự huỷ; đối thủ nhận `REMATCH_CANCELLED` (`CANCELLED`) | – |
 | `HISTORY_LIST` | – | `{matches: [{match_id, opponent_name, is_ai, winner_id, reason, started_at, ended_at, elo_change}]}` (mới nhất trước, `elo_change` là của người hỏi) | – |
 | `HISTORY_GET` | `match_id` | xem bên dưới | `MATCH_NOT_FOUND` |
 
@@ -157,8 +158,9 @@ Phản hồi `HISTORY_GET` (dùng cho màn xem lại):
 | `OPPONENT_DISCONNECTED` | `{match_id, reconnect_wait_sec}` |
 | `OPPONENT_RECONNECTED` | `{match_id, turn_remaining_ms}` |
 | `MATCH_SYNC` | xem bên dưới |
-| `MATCH_END` | `{match_id, winner_id, loser_id, reason, elo_change: {"<user_id>": delta}}`. `reason`: `ALL_SHIPS_SUNK`, `SURRENDER`, `RECONNECT_TIMEOUT`, `TURN_TIMEOUT_LIMIT` |
+| `MATCH_END` | `{match_id, winner_id, loser_id, reason, saved, elo_change: {"<user_id>": delta}}`. `reason`: `ALL_SHIPS_SUNK`, `SURRENDER`, `RECONNECT_TIMEOUT`, `TURN_TIMEOUT_LIMIT`. `saved = false` khi lưu database lỗi: khi đó mọi `delta` là 0, ELO không đổi |
 | `REMATCH_RECEIVED` | `{match_id, from_user_id, from_username, from_elo}` |
+| `REMATCH_CANCELLED` | `{match_id, reason}`: lời xin đấu lại không còn. `reason`: `DECLINED` (bị từ chối), `CANCELLED` (người xin huỷ), `OPPONENT_BUSY` (người kia đã vào trận khác), `OPPONENT_LEFT` (người kia đăng xuất hoặc mất kết nối ở sảnh) |
 | `SESSION_KICKED` | `{}`. Tài khoản vừa đăng nhập ở thiết bị khác; kết nối vẫn mở nhưng coi như chưa đăng nhập |
 
 `MATCH_SYNC` gửi cho người vừa kết nối lại. Tuyệt đối **không** chứa tàu đối thủ chưa chìm.

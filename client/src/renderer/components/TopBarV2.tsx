@@ -26,7 +26,7 @@ export interface TopBarV2Props {
 
 export function TopBarV2({ active, shortRankLabel, notifications, profileLine, menuLine = 'Menu tài khoản', onNavigate }: TopBarV2Props) {
   return (
-    <header className="topbar2">
+    <header className="topbar2 full-bleed-bar">
       <span className="topbar2__badge">
         <img src={icons.anchorV2} width={26.4} height={26.4} alt="" />
       </span>

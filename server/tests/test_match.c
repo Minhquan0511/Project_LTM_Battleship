@@ -257,6 +257,21 @@ static match_t *test_rematch(int mid)
     send_req(C, handle_rematch_send, "REMATCH_SEND", buf);
     CHECK(strcmp(error_code(C, "REMATCH_SEND"), "MATCH_NOT_FOUND") == 0);
 
+    /* A từ chối -> B được báo, không phải ngồi chờ */
+    send_req(B, handle_rematch_send, "REMATCH_SEND", buf);
+    CHECK(is_ok(B, "REMATCH_SEND"));
+    send_req(A, handle_rematch_decline, "REMATCH_DECLINE", buf);
+    CHECK(is_ok(A, "REMATCH_DECLINE"));
+    CHECK(fake_last(B, "REMATCH_CANCELLED") != NULL && strcmp(data_str(fake_last(B, "REMATCH_CANCELLED"), "reason"), "DECLINED") == 0);
+
+    /* B tự huỷ -> lời xin bị xoá thật trên server, A được báo */
+    send_req(B, handle_rematch_send, "REMATCH_SEND", buf);
+    send_req(B, handle_rematch_cancel, "REMATCH_CANCEL", buf);
+    CHECK(is_ok(B, "REMATCH_CANCEL"));
+    CHECK(fake_last(A, "REMATCH_CANCELLED") != NULL && strcmp(data_str(fake_last(A, "REMATCH_CANCELLED"), "reason"), "CANCELLED") == 0);
+    send_req(A, handle_rematch_accept, "REMATCH_ACCEPT", buf);
+    CHECK(strcmp(error_code(A, "REMATCH_ACCEPT"), "MATCH_NOT_FOUND") == 0); /* không còn lời xin */
+
     send_req(B, handle_rematch_send, "REMATCH_SEND", buf);
     CHECK(is_ok(B, "REMATCH_SEND"));
     CHECK(fake_last(A, "REMATCH_RECEIVED") != NULL && data_int(fake_last(A, "REMATCH_RECEIVED"), "from_user_id") == 2);
@@ -408,6 +423,60 @@ static void test_ai_match(void)
     CHECK(has_ai_move);
 }
 
+/* Các test trước có thể đã xoá phiên hoặc gỡ socket: tạo lại hai phiên sạch */
+static void fresh_sessions(void)
+{
+    session_t *s1 = session_find_by_user(1);
+    session_t *s2 = session_find_by_user(2);
+    if (s1 != NULL) session_destroy(s1);
+    if (s2 != NULL) session_destroy(s2);
+    sa = session_create(1, "tram", match_repo_user_elo(1), &A->client);
+    sb = session_create(2, "quan", match_repo_user_elo(2), &B->client);
+}
+
+/* Lưu database lỗi: không ai được cộng/trừ ELO, MATCH_END báo saved = false */
+static void test_save_failure(void)
+{
+    printf("Luu database loi thi khong cong ELO\n");
+    fresh_sessions();
+    match_t *m = match_create(1, 2, 0, AI_MEDIUM);
+    char buf[64];
+    snprintf(buf, sizeof(buf), "{\"match_id\":%d}", m->match_id);
+    place_valid(A, m->match_id);
+    place_valid(B, m->match_id);
+    int elo_a = sa->elo, elo_b = sb->elo;
+    int db_a = match_repo_user_elo(1);
+
+    sqlite3_exec(db_get(), "DROP TABLE Moves;", NULL, NULL, NULL); /* làm match_repo_save lỗi */
+    fake_clear(A);
+    send_req(B, handle_match_surrender, "MATCH_SURRENDER", buf);
+    const cJSON *end = fake_last(A, "MATCH_END");
+    CHECK(end != NULL && cJSON_IsFalse(get(get(end, "data"), "saved")));
+    const cJSON *changes = get(get(end, "data"), "elo_change");
+    CHECK(get(changes, "1")->valueint == 0 && get(changes, "2")->valueint == 0);
+    CHECK(sa->elo == elo_a && sb->elo == elo_b);
+    CHECK(match_repo_user_elo(1) == db_a); /* transaction đã rollback */
+}
+
+/* Trận kết thúc khi một người đang mất kết nối: xoá phiên của họ, không kẹt ở sảnh */
+static void test_end_while_disconnected(void)
+{
+    printf("Tran ket thuc khi doi thu dang mat ket noi\n");
+    fresh_sessions();
+    match_t *m = match_create(1, 2, 0, AI_MEDIUM);
+    char buf[64];
+    snprintf(buf, sizeof(buf), "{\"match_id\":%d}", m->match_id);
+    place_valid(A, m->match_id);
+    place_valid(B, m->match_id);
+
+    sa->client = NULL; /* socket của A đã đóng */
+    match_on_disconnect(m, 1, timers_now_ms());
+    send_req(B, handle_match_surrender, "MATCH_SURRENDER", buf);
+    CHECK(fake_last(B, "MATCH_END") != NULL);
+    CHECK(session_find_by_user(1) == NULL);           /* A không còn trong danh sách */
+    CHECK(session_find_by_user(2) == sb && sb->state == PLAYER_ONLINE);
+}
+
 int main(void)
 {
     setup();
@@ -420,6 +489,8 @@ int main(void)
     }
     test_reconnect_timeout_and_surrender();
     test_ai_match();
+    test_save_failure();
+    test_end_while_disconnected(); /* xoá phiên của A nên phải chạy cuối */
 
     printf("\n%d/%d kiem tra PASS\n", g_total - g_failed, g_total);
     db_close();

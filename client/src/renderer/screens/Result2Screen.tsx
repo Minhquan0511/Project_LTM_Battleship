@@ -84,7 +84,7 @@ const fmtElo = (n: number) => n.toLocaleString('vi-VN');
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
 
 /** Dựng nội dung màn kết quả từ MATCH_END + số liệu trận do client đếm */
-function liveConfig(m: LiveMatch, me: LiveUser): Config & { meName: string; eloSaved: string; eloDelta: string; eloRange: string; note: string } {
+function liveConfig(m: LiveMatch, me: LiveUser): Config & { meName: string; eloSaved: string; eloDelta: string; eloRange: string; note: string; savedLine: string } {
   const r = m.result!;
   const opp = m.opponent.username;
   const reason = r.end.reason;
@@ -109,11 +109,12 @@ function liveConfig(m: LiveMatch, me: LiveUser): Config & { meName: string; eloS
           : `${opp} đã đánh chìm toàn bộ hạm đội của bạn. Đừng bỏ cuộc nhé!`;
   const myScore = r.enemySunk;
   const theirScore = r.mySunk;
+  const unsaved = !r.saved; // máy chủ lưu kết quả lỗi: ELO giữ nguyên
   const accuracy = r.shots ? `${Math.round((r.hits / r.shots) * 100)}%` : '0%';
   return {
     won: r.won,
     title: r.won ? (m.isAi ? `CHIẾN THẮNG · ${(aiInfo?.name ?? 'Máy').toUpperCase()} AI` : 'CHIẾN THẮNG!') : 'THẤT BẠI',
-    subtitle,
+    subtitle: unsaved ? `${r.won ? 'Bạn thắng trận này' : 'Bạn thua trận này'}, nhưng máy chủ chưa lưu được kết quả nên ELO giữ nguyên.` : subtitle,
     mode: m.isAi ? `TRẬN ${m.code}  ·  ${(aiInfo?.level ?? '').toUpperCase()}` : `TRẬN ONLINE · ${m.code} · ĐÃ KẾT THÚC`,
     opponent: opp,
     score: `${myScore}   :   ${theirScore}`,
@@ -124,7 +125,8 @@ function liveConfig(m: LiveMatch, me: LiveUser): Config & { meName: string; eloS
     eloSaved: m.isAi ? `${fmtElo(r.eloBefore)} → ${fmtElo(r.eloAfter)}  ·  0 ELO` : `${fmtElo(r.eloBefore)} → ${fmtElo(r.eloAfter)}  ·  ${signed(r.delta)} ELO`,
     eloDelta: `${signed(r.delta)} ELO`,
     eloRange: `${fmtElo(r.eloBefore)} → ${fmtElo(r.eloAfter)} ELO`,
-    note: surrendered ? 'Lý do kết thúc: Đầu hàng' : m.isAi ? 'Trận AI không tính ELO.' : 'Kết quả trận đã được lưu.',
+    note: unsaved ? 'Máy chủ chưa lưu được kết quả · ELO giữ nguyên' : surrendered ? 'Lý do kết thúc: Đầu hàng' : m.isAi ? 'Trận AI không tính ELO.' : 'Kết quả trận đã được lưu.',
+    savedLine: unsaved ? '⚠ Máy chủ chưa lưu được kết quả, ELO giữ nguyên.' : '✓ Đã lưu kết quả và diễn biến vào lịch sử.',
   };
 }
 
@@ -206,7 +208,7 @@ export function Result2Screen({ kind, onNavigate, live = false }: { kind: Result
             {real ? real.eloSaved : isAi ? '1.240 → 1.240  ·  0 ELO' : '1.240 → 1.259  ·  +19 ELO'}
           </span>
           <span className="abs" style={{ ...at(22, 46), fontSize: 16 }}>
-            ✓ Đã lưu kết quả và diễn biến vào lịch sử.
+            {real ? real.savedLine : '✓ Đã lưu kết quả và diễn biến vào lịch sử.'}
           </span>
         </section>
       ) : (

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActiveMatchBar } from './components/ActiveMatchBar';
 import { Footer } from './components/Footer';
 import { FooterV2 } from './components/FooterV2';
 import { NetToast } from './components/NetToast';
@@ -18,17 +19,21 @@ export type { Screen } from './screenIds';
 /** Người chơi mẫu trong thiết kế (dùng khi chưa đăng nhập / xem thiết kế) */
 const DESIGN_PLAYER = { name: 'Minh Anh', rank: 'Thuyền trưởng Bạc II', elo: 1240 };
 
-/** Thu nhỏ khung 1440px khi cửa sổ hẹp hơn, để bố cục giữ đúng tỉ lệ Figma. */
-function useFitToWidth(designWidth = 1440) {
+/**
+ * Co giãn khung thiết kế 1440 × 1000 cho vừa khít cửa sổ (phóng to hoặc thu nhỏ),
+ * giữ đúng tỉ lệ Figma và không phải cuộn. Trang danh mục (free) chỉ khớp theo chiều ngang.
+ */
+function useFitToWindow(free: boolean, designWidth = 1440, designHeight = 1000) {
   useEffect(() => {
     const apply = () => {
-      const zoom = Math.min(1, window.innerWidth / designWidth);
+      const byWidth = window.innerWidth / designWidth;
+      const zoom = free ? Math.min(1, byWidth) : Math.min(byWidth, window.innerHeight / designHeight);
       document.documentElement.style.setProperty('--frame-zoom', String(zoom));
     };
     apply();
     window.addEventListener('resize', apply);
     return () => window.removeEventListener('resize', apply);
-  }, [designWidth]);
+  }, [free, designWidth, designHeight]);
 }
 
 /** Đọc màn từ URL: "#battle" hoặc theo số khung Figma, vd "#f05" */
@@ -78,7 +83,6 @@ const REAL_SCREEN: Partial<Record<Screen, Screen>> = {
 };
 
 export function App() {
-  useFitToWidth();
   const [wanted, setScreen] = useState<Screen>(screenFromHash);
   const [fleet, setFleet] = useState<Fleet>(DESIGN_FLEET);
   const [result, setResult] = useState<MatchResult | null>(null);
@@ -120,9 +124,11 @@ export function App() {
   }, [user]);
 
   const route = ROUTES[screen] ?? ROUTES.login!;
+  useFitToWindow(route.top.kind === 'none');
 
-  // Có server mà chưa đăng nhập: các màn dữ liệu thật quay về đăng nhập
-  const needLogin = hasServer && !user && !designMode.current && !!route.live && screen !== 'login' && screen !== 'register';
+  // Có server mà chưa đăng nhập: mọi màn trong game quay về đăng nhập,
+  // để header và các màn luôn hiện đúng tài khoản đang chơi (không hiện người chơi mẫu)
+  const needLogin = hasServer && !user && !designMode.current && route.top.kind !== 'auth' && screen !== 'gallery';
   useEffect(() => {
     if (needLogin) go('login');
   }, [needLogin, go]);
@@ -156,7 +162,8 @@ export function App() {
   return (
     <div className="viewport">
       <div className={`frame${route.top.kind === 'none' ? ' frame--free' : ''}`}>
-        {renderTop(user && route.top.kind === 'v1' ? { kind: 'v2', active: screen === 'ai-difficulty' ? 'ai' : 'find' } : route.top, ctx, user ? invites : null)}
+        {renderTop(unifiedTop(route.top, screen), ctx, user ? invites : null)}
+        {user && <ActiveMatchBar screen={screen} onNavigate={go} />}
         <main id="screen-content" className={route.top.kind === 'none' ? 'content-free' : 'content'} key={screen}>
           {route.render(ctx)}
         </main>
@@ -168,6 +175,24 @@ export function App() {
   );
 }
 
+/**
+ * Một kiểu header cho cả app: các màn thiết kế cũ (header v1, có xu và "Sảnh chơi")
+ * cũng dùng header v2, chỉ đổi mục đang chọn cho đúng màn.
+ */
+function unifiedTop(top: TopChrome, screen: Screen): TopChrome {
+  // Header v2: bỏ các biến thể theo từng khung (ẩn chuông, nhãn "BXH", tên mẫu riêng)
+  // để mọi màn trông giống hệt nhau
+  if (top.kind === 'v2') return { kind: 'v2', active: top.active };
+  if (top.kind !== 'v1') return top;
+  let active: NavV2 | null = null;
+  if (top.active === 'home') active = 'home';
+  else if (top.active === 'lobby') active = screen === 'ai-difficulty' ? 'ai' : 'find';
+  else if (top.active === 'leaderboard') active = 'rank';
+  else if (screen === 'profile') active = 'profile';
+  else if (screen === 'history' || screen === 'replay') active = 'history';
+  return { kind: 'v2', active };
+}
+
 /** liveInvites: số lời mời thật khi đã đăng nhập, null = dùng số trong thiết kế */
 function renderTop(top: TopChrome, ctx: AppCtx, liveInvites: number | null) {
   const loggedIn = liveInvites !== null;
@@ -177,15 +202,7 @@ function renderTop(top: TopChrome, ctx: AppCtx, liveInvites: number | null) {
     case 'auth':
       return <TopBar variant="auth" actionLabel={top.action} onAction={() => ctx.go(top.target)} />;
     case 'v1':
-      return (
-        <TopBar
-          active={top.active}
-          coins={1250}
-          playerName={ctx.player.name}
-          playerRank={ctx.player.rank}
-          onNavigate={ctx.go}
-        />
-      );
+      return null; // không xảy ra: unifiedTop đã đổi sang v2
     case 'v2':
       return (
         <TopBarV2

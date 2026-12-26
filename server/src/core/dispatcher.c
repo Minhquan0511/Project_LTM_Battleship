@@ -66,6 +66,7 @@ static const route_t g_routes[] = {
     { "REMATCH_SEND",        handle_rematch_send,        1 },
     { "REMATCH_ACCEPT",      handle_rematch_accept,      1 },
     { "REMATCH_DECLINE",     handle_rematch_decline,     1 },
+    { "REMATCH_CANCEL",      handle_rematch_cancel,      1 },
     { "HISTORY_LIST",        handle_history_list,        1 },
     { "HISTORY_GET",         handle_history_get,         1 },
 

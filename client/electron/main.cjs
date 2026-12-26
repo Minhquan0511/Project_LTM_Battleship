@@ -20,6 +20,12 @@ const DESIGN_HEIGHT = 1000;
 const SERVER_HOST = process.env.BATTLESHIP_HOST || '127.0.0.1';
 const SERVER_PORT = Number(process.env.BATTLESHIP_PORT || 5500);
 
+// Chạy trong WSL: tắt tăng tốc đồ hoạ, nếu không cửa sổ có thể trắng hoặc không hiện
+// (WSLg báo [WARN:COPY MODE]). Phải gọi trước khi app sẵn sàng.
+if (process.env.WSL_DISTRO_NAME) {
+  app.disableHardwareAcceleration();
+}
+
 let mainWindow = null;
 let tcp = null;
 let lastStatus = { state: 'disconnected', detail: '', host: SERVER_HOST, port: SERVER_PORT };
@@ -33,6 +39,7 @@ function createWindow() {
     backgroundColor: '#f0faff',
     title: 'Battleship Online',
     useContentSize: true,
+    autoHideMenuBar: true, // ẩn thanh menu File / Edit / View… (bấm Alt để hiện), vẫn giữ phím tắt Ctrl+R, Ctrl+Shift+I
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true, // React không truy cập được Node/Electron trực tiếp

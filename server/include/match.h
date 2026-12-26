@@ -69,6 +69,9 @@ match_t *match_find(int match_id);
 /* Người user_id vừa mất kết nối giữa trận (gọi từ session_on_disconnect) */
 void match_on_disconnect(match_t *m, int user_id, long long now_ms);
 
+/* Rời sảnh: huỷ lời xin đấu lại và báo REMATCH_CANCELLED (OPPONENT_LEFT) */
+void match_on_leave(int user_id);
+
 /* Người user_id vừa kết nối lại (gọi sau AUTH_RESUME): chạy tiếp trận, gửi MATCH_SYNC */
 void match_on_resume(match_t *m, int user_id, long long now_ms);
 

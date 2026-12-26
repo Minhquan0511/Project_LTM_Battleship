@@ -16,7 +16,8 @@
     "mock": "node scripts/mock-server.cjs",
     "test:net": "node scripts/net-smoke-test.cjs",
     "test:mock": "node scripts/mock-flow-test.cjs",
-    "test:netc": "node scripts/netc-test.cjs"
+    "test:netc": "node scripts/netc-test.cjs",
+    "test:rematch": "node scripts/rematch-flow-test.cjs"
   },
   "dependencies": {
     "@fontsource/baloo-2": "^5.1.0",

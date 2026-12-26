@@ -66,12 +66,16 @@ img {
 .viewport {
   height: 100%;
   overflow: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .frame {
+  position: relative;
   width: var(--frame-width);
   min-height: 1000px;
-  margin: 0 auto;
+  margin: 0 auto; /* căn giữa theo chiều ngang, header luôn sát mép trên */
   display: flex;
   flex-direction: column;
   background: var(--color-page);
@@ -157,6 +161,7 @@ img {
 /* Trang danh mục: không giới hạn chiều cao */
 .frame--free {
   min-height: 100%;
+  margin: 0 auto;
 }
 
 .content-free {
@@ -230,4 +235,20 @@ img {
   display: inline-block;
   font-size: 9px;
   vertical-align: 2px;
+}
+
+/* Nền trắng và đường kẻ của header kéo dài hết chiều ngang cửa sổ,
+   kể cả phần ngoài khung 1440px khi màn hình rộng hơn */
+.full-bleed-bar {
+  position: relative;
+  isolation: isolate;
+}
+
+.full-bleed-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0 -100vmax -2px;
+  background: var(--color-surface);
+  border-bottom: 2px solid var(--color-line);
+  z-index: -1;
 }

@@ -35,7 +35,7 @@ export type { NavTarget };
 
 export function TopBar(props: AppTopBarProps | AuthTopBarProps) {
   return (
-    <header className="topbar">
+    <header className="topbar full-bleed-bar">
       <div className="topbar__brand">
         <span className="topbar__badge">
           <img src={icons.anchor} width={30} height={30} alt="" />

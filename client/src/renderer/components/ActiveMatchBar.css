@@ -1,0 +1,26 @@
+/* Thanh nhắc trận đang dở: nổi giữa, ngay trên chân trang để không che tiêu đề */
+.active-match {
+  position: absolute;
+  bottom: 86px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px 10px 22px;
+  background: #fff3cf;
+  border: 2px solid var(--color-ink);
+  border-radius: 18px;
+  box-shadow: 0 6px 18px rgba(23, 59, 84, 0.18);
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+.active-match__btn {
+  height: 42px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}

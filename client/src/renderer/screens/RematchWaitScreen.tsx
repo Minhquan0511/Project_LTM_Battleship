@@ -1,5 +1,5 @@
 import { icons } from '../assets';
-import { leaveMatch, useSession } from '../net/session';
+import { cancelRematch, useSession } from '../net/session';
 import type { Screen } from '../screenIds';
 import { at } from '../styles/at';
 import { type } from '../styles/type';
@@ -16,8 +16,8 @@ export function RematchWaitScreen({ onNavigate, live = false }: { onNavigate: (s
   const code = real ? match.code : 'BS2048';
   const r = real ? match.result : null;
   const scoreText = r ? `${r.won ? meName : oppName} thắng ${r.won ? r.enemySunk : r.mySunk} : ${r.won ? r.mySunk : r.enemySunk}` : 'Minh Anh thắng 5 : 1';
-  // Hủy: server không có bản tin huỷ tái đấu, chỉ cần rời màn hình (lời mời tự hết hạn khi về sảnh)
-  const cancel = (to: Screen) => (real ? leaveMatch(to) : onNavigate(to));
+  // Hủy: gửi REMATCH_CANCEL để server xoá lời xin và báo đối thủ, rồi rời màn chờ
+  const cancel = (to: Screen) => (real ? void cancelRematch(to) : onNavigate(to));
   return (
     <div className="canvas">
       <p className="abs" style={{ ...at(48, 26), ...type(16, 22), whiteSpace: 'pre' }}>
@@ -76,7 +76,7 @@ export function RematchWaitScreen({ onNavigate, live = false }: { onNavigate: (s
             {scoreText}
           </span>
           <span className="abs" style={{ ...at(18, 110), ...type(16, 22) }}>
-            Kết quả và ELO đã được lưu.
+            {r && !r.saved ? 'Máy chủ chưa lưu được kết quả.' : 'Kết quả và ELO đã được lưu.'}
           </span>
         </div>
         <span className="abs" style={{ ...at(22, 276), ...type(20, 26, true) }}>

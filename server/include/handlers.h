@@ -36,6 +36,7 @@ void handle_game_fire(client_t *c, const char *type, int req_id, cJSON *data);
 void handle_match_surrender(client_t *c, const char *type, int req_id, cJSON *data);
 void handle_rematch_send(client_t *c, const char *type, int req_id, cJSON *data);
 void handle_rematch_accept(client_t *c, const char *type, int req_id, cJSON *data);
+void handle_rematch_cancel(client_t *c, const char *type, int req_id, cJSON *data);
 void handle_rematch_decline(client_t *c, const char *type, int req_id, cJSON *data);
 void handle_history_list(client_t *c, const char *type, int req_id, cJSON *data);
 void handle_history_get(client_t *c, const char *type, int req_id, cJSON *data);

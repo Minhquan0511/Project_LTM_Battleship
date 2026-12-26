@@ -101,6 +101,7 @@ void session_on_disconnect(client_t *c)
     }
 
     lobby_leave(s->user_id, "LEFT");
+    match_on_leave(s->user_id);
     session_destroy(s);
     lobby_broadcast_update();
 }

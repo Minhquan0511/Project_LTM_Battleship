@@ -58,6 +58,8 @@ export interface LiveOpponent {
 export interface LiveResult {
   end: MatchEndData;
   won: boolean;
+  /** Máy chủ đã lưu kết quả vào database (false thì ELO giữ nguyên) */
+  saved: boolean;
   delta: number;
   eloBefore: number;
   eloAfter: number;
@@ -311,6 +313,33 @@ export function handleServerMessage(msg: WireMessage) {
       notify('challenge', `${d.from_username} muốn đấu lại!`);
       break;
 
+    case EVT.REMATCH_CANCELLED: {
+      // Lời xin đấu lại không còn: bị từ chối, người xin huỷ, hoặc người kia đã vào trận khác
+      const inv = get().invites.find((i) => i.kind === 'rematch' && i.match_id === d.match_id);
+      set((s) => ({ invites: s.invites.filter((i) => !(i.kind === 'rematch' && i.match_id === d.match_id)) }));
+      const waiting = get().rematchTo;
+      if (waiting && get().match?.matchId === d.match_id) {
+        set({ rematchTo: null });
+        showToast(
+          d.reason === 'DECLINED'
+            ? `${waiting.username} đã từ chối tái đấu.`
+            : d.reason === 'OPPONENT_BUSY'
+              ? `${waiting.username} đã vào trận khác.`
+              : d.reason === 'OPPONENT_LEFT'
+                ? `${waiting.username} đã rời sảnh.`
+                : 'Lời mời tái đấu đã bị hủy.',
+          'info',
+        );
+        if (get().screen === 'rematch-wait') leaveMatch('home2');
+      } else if (inv && (d.reason === 'CANCELLED' || d.reason === 'OPPONENT_LEFT')) {
+        showToast(
+          d.reason === 'CANCELLED' ? `${inv.from_username} đã hủy lời mời tái đấu.` : `${inv.from_username} đã rời sảnh, lời mời tái đấu bị hủy.`,
+          'info',
+        );
+      }
+      break;
+    }
+
     case EVT.MATCH_START: {
       const m = newMatch(d);
       set((s) => ({
@@ -477,10 +506,13 @@ function applyMatchEnd(d: MatchEndData) {
   if (!m || !me || m.matchId !== d.match_id) return;
 
   const won = d.winner_id === me.user_id;
-  const delta = Number(d.elo_change?.[String(me.user_id)] ?? 0);
+  const saved = d.saved !== false;
+  // Lưu lỗi thì server không cộng ELO, client cũng không được hiện ELO mới
+  const delta = saved ? Number(d.elo_change?.[String(me.user_id)] ?? 0) : 0;
   const result: LiveResult = {
     end: d,
     won,
+    saved,
     delta,
     eloBefore: me.elo,
     eloAfter: me.elo + delta,
@@ -675,6 +707,16 @@ export async function rematch() {
   }
   set({ rematchTo: m.opponent });
   navigate('rematch-wait');
+}
+
+/** Hủy lời xin tái đấu đang chờ (báo server để đối thủ không còn thấy lời mời) rồi rời màn chờ */
+export async function cancelRematch(to: Screen = 'home2') {
+  const m = get().match;
+  if (m && get().rematchTo) {
+    const res = await request(MSG.REMATCH_CANCEL, { match_id: m.matchId });
+    if (!res.ok) showToast(errorText(res.error.code, res.error.message));
+  }
+  leaveMatch(to);
 }
 
 export function leaveMatch(to: Screen = 'home2') {

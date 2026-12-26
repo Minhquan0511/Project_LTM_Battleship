@@ -60,17 +60,16 @@ docs/
 | Người làm | Mục | Nội dung | File |
 |---|---|---|---|
 | Nguyễn Minh Quân | 1, 2 | Truyền dòng, vào/ra socket | `src/main.c`, `src/net/conn.c`, `src/net/framing.c`, `src/core/dispatcher.c`, `src/core/reply.c`, `tests/test_client.c` |
-| | 3, 4 | Tài khoản, đăng nhập, quản lí phiên | `src/handlers/auth.c` (trừ `AUTH_RESUME`), `src/core/session.c`, `src/util/crypto.c`, `src/db/user_repo.c`, `tests/test_auth.c` |
+| | 3, 4 | Tài khoản, đăng nhập, quản lí phiên | `src/handlers/auth.c` (trừ `AUTH_RESUME`, thuộc mục 19), `src/core/session.c`, `src/util/crypto.c`, `src/db/user_repo.c`, `tests/test_auth.c` |
 | | 5, 6, 7 | Danh sách online, thách đấu | `src/handlers/lobby.c` |
 | | 11 | Ghi log | `src/util/log.c` |
 | | 14 | Tính ELO | `src/util/elo.c` |
 | | 18 | Đấu với máy (chọn ô bắn, xếp tàu ngẫu nhiên) | `src/game/ai.c` |
-| | 19 | Phần mạng của client bằng C (`bsnet`), kết nối lại phía client | `client/netc/` |
+| | 19 | Kết nối lại, giới hạn thời gian lượt | `src/core/timers.c`, `AUTH_RESUME` trong `auth.c`, nhánh trong trận của `session_on_disconnect()` |
 | Đào Bảo Trâm | 8, 9, 10 | Chuyển nước đi, kiểm tra nước đi, xác định kết quả | `include/match.h`, `src/handlers/match.c`, `src/game/board.c`, `src/game/rules.c` |
 | | 12, 13 | Lưu lịch sử, xem lại trận | `src/db/match_repo.c` |
 | | 15, 16 | Đầu hàng, xin đấu lại | `src/handlers/match.c` |
-| | 17 | Giao diện | toàn bộ `client/` (trừ `client/netc/`) |
-| | 19 | Kết nối lại, giới hạn thời gian lượt | `src/core/timers.c`, `AUTH_RESUME` trong `auth.c`, nhánh trong trận của `session_on_disconnect()` |
+| | 17 | Giao diện đồ hoạ và phần mạng của client bằng C (`bsnet`) | toàn bộ `client/`, gồm `client/netc/` |
 | | | Kiểm thử | `tests/test_board.c`, `tests/test_match.c`, `tests/fakes.c` |
 | Dùng chung | | | `include/*.h`, `Makefile`, `server.conf`, `src/util/config.c`, `src/db/db.c`, `sql/schema.sql`, bảng route trong `dispatcher.c` |
 

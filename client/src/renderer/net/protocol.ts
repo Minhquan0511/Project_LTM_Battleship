@@ -32,6 +32,7 @@ export const MSG = {
   REMATCH_SEND: 'REMATCH_SEND',
   REMATCH_ACCEPT: 'REMATCH_ACCEPT',
   REMATCH_DECLINE: 'REMATCH_DECLINE',
+  REMATCH_CANCEL: 'REMATCH_CANCEL',
   HISTORY_LIST: 'HISTORY_LIST',
   HISTORY_GET: 'HISTORY_GET',
 } as const;
@@ -50,6 +51,7 @@ export const EVT = {
   MATCH_SYNC: 'MATCH_SYNC',
   MATCH_END: 'MATCH_END',
   REMATCH_RECEIVED: 'REMATCH_RECEIVED',
+  REMATCH_CANCELLED: 'REMATCH_CANCELLED',
   SESSION_KICKED: 'SESSION_KICKED',
 } as const;
 
@@ -147,6 +149,8 @@ export interface MatchEndData {
   loser_id: number | null;
   reason: 'ALL_SHIPS_SUNK' | 'SURRENDER' | 'RECONNECT_TIMEOUT' | 'TURN_TIMEOUT_LIMIT' | string;
   elo_change: Record<string, number>;
+  /** false = máy chủ lưu kết quả lỗi, ELO không đổi */
+  saved?: boolean;
 }
 
 export type Reply<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };

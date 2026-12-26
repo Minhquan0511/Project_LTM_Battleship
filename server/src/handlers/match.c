@@ -155,15 +155,40 @@ static long long remaining_ms(const match_t *m, long long now_ms)
     return left > 0 ? left : 0;
 }
 
-/* Xoá các lời xin đấu lại liên quan tới user_id (người đó đã vào trận khác) */
-static void clear_rematch_offers(int user_id)
+/* Báo cho user_id biết lời xin đấu lại của trận match_id không còn nữa.
+ * reason: DECLINED (bị từ chối), CANCELLED (người xin huỷ), OPPONENT_BUSY (người kia vào trận khác) */
+static void send_rematch_cancelled(int user_id, int match_id, const char *reason)
+{
+    cJSON *ev = cJSON_CreateObject();
+    cJSON_AddNumberToObject(ev, "match_id", match_id);
+    cJSON_AddStringToObject(ev, "reason", reason);
+    send_to_user(user_id, "REMATCH_CANCELLED", ev);
+}
+
+/* Xoá các lời xin đấu lại liên quan tới user_id (người đó vào trận khác hoặc
+ * rời sảnh) và báo cho người còn lại để họ không phải ngồi chờ */
+static void clear_rematch_offers_reason(int user_id, const char *reason)
 {
     for (int i = 0; i < MAX_RECENT; i++) {
-        if (g_recent[i].match_id != 0 &&
-            (g_recent[i].user_ids[0] == user_id || g_recent[i].user_ids[1] == user_id)) {
-            g_recent[i].offer_from = 0;
+        recent_t *r = &g_recent[i];
+        if (r->match_id == 0 || (r->user_ids[0] != user_id && r->user_ids[1] != user_id)) continue;
+        if (r->offer_from != 0) {
+            int other_id = (r->user_ids[0] == user_id) ? r->user_ids[1] : r->user_ids[0];
+            send_rematch_cancelled(other_id, r->match_id, reason);
         }
+        r->offer_from = 0;
     }
+}
+
+static void clear_rematch_offers(int user_id)
+{
+    clear_rematch_offers_reason(user_id, "OPPONENT_BUSY");
+}
+
+/* Người chơi rời sảnh (đăng xuất hoặc mất kết nối khi không trong trận) */
+void match_on_leave(int user_id)
+{
+    clear_rematch_offers_reason(user_id, "OPPONENT_LEFT");
 }
 
 /* Bố trí cố định, dùng dự phòng khi đội tàu ngẫu nhiên không hợp lệ */
@@ -324,9 +349,14 @@ static void end_match(match_t *m, int winner_index, const char *reason)
         elo_change[1 - winner_index] = loser_delta;
     }
 
-    /* Lưu trận, nước đi và điểm người chơi */
-    if (match_repo_save(m, winner_index, reason, elo_change, (long)time(NULL)) != 0) {
+    /* Lưu trận, nước đi và điểm người chơi (một transaction).
+     * Lưu lỗi thì transaction đã ROLLBACK: ELO trong database không đổi, nên
+     * cũng không cộng ELO trong phiên và báo saved = false cho người chơi. */
+    int saved = (match_repo_save(m, winner_index, reason, elo_change, (long)time(NULL)) == 0);
+    if (!saved) {
         log_write(LOG_ERROR, -1, -1, "MATCH_END", "khong luu duoc tran %d", m->match_id);
+        elo_change[0] = 0;
+        elo_change[1] = 0;
     }
 
     /* Cập nhật ELO trong phiên và gửi MATCH_END cho cả hai */
@@ -335,6 +365,7 @@ static void end_match(match_t *m, int winner_index, const char *reason)
     add_user_id(data, "winner_id", winner_id);
     add_user_id(data, "loser_id", loser_id);
     cJSON_AddStringToObject(data, "reason", reason);
+    cJSON_AddBoolToObject(data, "saved", saved);
     cJSON *changes = cJSON_AddObjectToObject(data, "elo_change");
     for (int i = 0; i < 2; i++) {
         int uid = m->user_ids[i];
@@ -348,12 +379,18 @@ static void end_match(match_t *m, int winner_index, const char *reason)
     }
     send_to_both(m, "MATCH_END", data);
 
-    /* Hai người về ONLINE, trừ người đang mất kết nối */
+    /* Hai người về ONLINE. Người đang mất kết nối thì xoá phiên luôn: trận của họ
+     * đã hết nên không còn gì để quay lại, giữ phiên sẽ làm họ kẹt mãi ở sảnh */
     for (int i = 0; i < 2; i++) {
         session_t *s = (m->user_ids[i] == AI_USER_ID) ? NULL : session_find_by_user(m->user_ids[i]);
         if (s == NULL) continue;
         s->match_id = -1;
-        if (s->state != PLAYER_DISCONNECTED_IN_GAME) s->state = PLAYER_ONLINE;
+        if (s->client == NULL) {
+            log_write(LOG_INFO, -1, s->user_id, "MATCH_END", "xoa phien nguoi choi dang mat ket noi");
+            session_destroy(s);
+        } else {
+            s->state = PLAYER_ONLINE;
+        }
     }
 
     log_write(LOG_INFO, -1, winner_id, "MATCH_END", "tran %d ket thuc: %s", m->match_id, reason);
@@ -644,13 +681,31 @@ void handle_rematch_accept(client_t *c, const char *type, int req_id, cJSON *dat
     match_create(from_id, c->user_id, 0, AI_MEDIUM);
 }
 
-/* REMATCH_DECLINE {match_id}: từ chối đấu lại */
+/* REMATCH_DECLINE {match_id}: từ chối đấu lại, báo cho người đã xin */
 void handle_rematch_decline(client_t *c, const char *type, int req_id, cJSON *data)
 {
     int match_id = 0;
     recent_t *r = get_int(data, "match_id", &match_id) ? find_recent(match_id, c->user_id) : NULL;
+    int from_id = (r != NULL) ? r->offer_from : 0;
     if (r != NULL) r->offer_from = 0;
     reply_ok(c, type, req_id, NULL);
+    if (from_id != 0 && from_id != c->user_id) {
+        send_rematch_cancelled(from_id, r->match_id, "DECLINED");
+    }
+}
+
+/* REMATCH_CANCEL {match_id}: người xin đấu lại tự huỷ lời xin, báo cho đối thủ */
+void handle_rematch_cancel(client_t *c, const char *type, int req_id, cJSON *data)
+{
+    int match_id = 0;
+    recent_t *r = get_int(data, "match_id", &match_id) ? find_recent(match_id, c->user_id) : NULL;
+    int had_offer = (r != NULL && r->offer_from == c->user_id);
+    if (had_offer) r->offer_from = 0;
+    reply_ok(c, type, req_id, NULL); /* không còn lời xin thì cũng coi như đã huỷ */
+    if (had_offer) {
+        int other_id = (r->user_ids[0] == c->user_id) ? r->user_ids[1] : r->user_ids[0];
+        send_rematch_cancelled(other_id, r->match_id, "CANCELLED");
+    }
 }
 
 /* HISTORY_LIST {}: danh sách các trận đã chơi */

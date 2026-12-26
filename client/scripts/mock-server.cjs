@@ -155,8 +155,9 @@ function leaveSession(c) {
       broadcastLobby();
     }, RECONNECT_SEC * 1000);
   } else {
-    // Ở sảnh: huỷ lời mời ngay, giữ phiên một lúc để client kết nối lại được
+    // Ở sảnh: huỷ lời mời và lời xin đấu lại ngay, giữ phiên một lúc để client kết nối lại được
     cancelChallengesOf(s.user.id, 'LEFT');
+    clearRematchOffers(s.user.id, 'OPPONENT_LEFT');
     setState(s, 'ONLINE');
     s.graceTimer = setTimeout(() => destroySession(s), RECONNECT_SEC * 1000);
   }
@@ -311,7 +312,18 @@ function opponentInfo(m, uid) {
   return { user_id: u.id, username: u.username, elo: u.elo };
 }
 
+/** Ai đó vào trận mới: xoá lời xin đấu lại liên quan và báo người còn lại (giống server C) */
+function clearRematchOffers(uid, reason = 'OPPONENT_BUSY') {
+  for (const [id, o] of rematchOffers) {
+    if (o.from !== uid && o.to !== uid) continue;
+    rematchOffers.delete(id);
+    toUser(o.from === uid ? o.to : o.from, 'REMATCH_CANCELLED', { match_id: id, reason });
+  }
+}
+
 function createMatch(uidA, uidB, isAi = false, aiLevel = null) {
+  clearRematchOffers(uidA);
+  if (uidB) clearRematchOffers(uidB);
   const m = {
     id: nextMatchId++,
     isAi,
@@ -490,7 +502,7 @@ function endMatch(m, winnerIdx, reason) {
     elo_change_b: m.players[1] ? (eloChange[m.players[1]] ?? 0) : 0,
   });
 
-  const end = { match_id: m.id, winner_id: winnerId, loser_id: loserId, reason, elo_change: eloChange };
+  const end = { match_id: m.id, winner_id: winnerId, loser_id: loserId, reason, elo_change: eloChange, saved: true };
   for (const uid of m.players) {
     if (!uid) continue;
     toUser(uid, 'MATCH_END', end);
@@ -498,7 +510,9 @@ function endMatch(m, winnerIdx, reason) {
     if (s) {
       s.matchId = null;
       s.lastMatchId = m.id;
-      if (s.state !== 'DISCONNECTED_IN_GAME') setState(s, 'ONLINE');
+      // Người đang mất kết nối: trận đã hết, xoá phiên để không kẹt ở sảnh (giống server C)
+      if (!s.conn) destroySession(s);
+      else setState(s, 'ONLINE');
     }
   }
   matches.delete(m.id);
@@ -764,8 +778,22 @@ const ROUTES = {
 
   REMATCH_DECLINE: {
     fn(c, { req_id, data }) {
-      rematchOffers.delete(Number(data.match_id));
+      const id = Number(data.match_id);
+      const offer = rematchOffers.get(id);
+      rematchOffers.delete(id);
       reply(c, 'REMATCH_DECLINE', req_id);
+      if (offer && offer.to === c.session.user.id) toUser(offer.from, 'REMATCH_CANCELLED', { match_id: id, reason: 'DECLINED' });
+    },
+  },
+
+  REMATCH_CANCEL: {
+    fn(c, { req_id, data }) {
+      const id = Number(data.match_id);
+      const offer = rematchOffers.get(id);
+      const mine = offer && offer.from === c.session.user.id;
+      if (mine) rematchOffers.delete(id);
+      reply(c, 'REMATCH_CANCEL', req_id);
+      if (mine) toUser(offer.to, 'REMATCH_CANCELLED', { match_id: id, reason: 'CANCELLED' });
     },
   },
 

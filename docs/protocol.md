@@ -67,7 +67,7 @@ Kết nối TCP, mỗi bản tin gồm:
 
 - Chỉ người ở trạng thái `ONLINE` mới nhận được lời thách đấu.
 - Mất kết nối khi đang ở sảnh: huỷ lời mời ngay, nhưng giữ phiên thêm một lúc để `AUTH_RESUME` vẫn dùng được.
-- Mất kết nối giữa trận (`PLACING_SHIPS`, `IN_GAME`): giữ trận, dừng đồng hồ lượt, báo `OPPONENT_DISCONNECTED` cho đối thủ. Quá `reconnect_wait_sec` thì người mất kết nối bị xử thua (`RECONNECT_TIMEOUT`).
+- Mất kết nối giữa trận (`PLACING_SHIPS`, `IN_GAME`): giữ trận, dừng đồng hồ lượt và đồng hồ trận, báo `OPPONENT_DISCONNECTED` cho đối thủ. Quá `reconnect_wait_sec` thì người mất kết nối bị xử thua (`RECONNECT_TIMEOUT`).
 
 ## 4. Luật chơi (nhóm đã chốt theo mock server)
 
@@ -155,8 +155,8 @@ Phản hồi `HISTORY_GET` (dùng cho màn xem lại):
 | `MATCH_BEGIN` | `{match_id, first_turn_user_id, turn_remaining_ms}` |
 | `FIRE_RESULT` | `{match_id, move_no, shooter_id, row, col, result: "MISS" \| "HIT" \| "SUNK", sunk_ship?, next_turn_user_id, turn_remaining_ms}`. `sunk_ship` có dạng `{length,row,col,dir}`, chỉ có khi `SUNK`. `next_turn_user_id = null` nếu trận vừa kết thúc hoặc là lượt máy |
 | `TURN_TIMEOUT` | `{match_id, timed_out_user_id, next_turn_user_id, turn_remaining_ms}` |
-| `OPPONENT_DISCONNECTED` | `{match_id, reconnect_wait_sec}` |
-| `OPPONENT_RECONNECTED` | `{match_id, turn_remaining_ms}` |
+| `OPPONENT_DISCONNECTED` | `{match_id, reconnect_wait_sec, turn_remaining_ms, elapsed_ms}`. Hai đồng hồ dừng ở các giá trị này |
+| `OPPONENT_RECONNECTED` | `{match_id, turn_remaining_ms, elapsed_ms}`. Đồng hồ chạy tiếp từ các giá trị này |
 | `MATCH_SYNC` | xem bên dưới |
 | `MATCH_END` | `{match_id, winner_id, loser_id, reason, saved, elo_change: {"<user_id>": delta}}`. `reason`: `ALL_SHIPS_SUNK`, `SURRENDER`, `RECONNECT_TIMEOUT`, `TURN_TIMEOUT_LIMIT`. `saved = false` khi lưu database lỗi: khi đó mọi `delta` là 0, ELO không đổi |
 | `REMATCH_RECEIVED` | `{match_id, from_user_id, from_username, from_elo}` |
@@ -177,6 +177,7 @@ Phản hồi `HISTORY_GET` (dùng cho màn xem lại):
   "enemy_sunk_ships": [{"length":2,"row":8,"col":0,"dir":"H"}],
   "move_no": 14, "next_turn_user_id": 3, "turn_remaining_ms": 21000,
   "opponent_online": true,
-  "elapsed_ms": 412000               // thời gian trận đã trôi qua
+  "opponent_wait_ms": 0,             // > 0: đối thủ cũng đang rớt mạng, còn chờ họ bấy lâu
+  "elapsed_ms": 412000               // thời gian đã đấu, không tính lúc xếp tàu và lúc tạm dừng
 }
 ```

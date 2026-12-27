@@ -64,16 +64,14 @@ export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPha
   const net = useSession((s) => s.net);
   /** Đang hiển thị trận thật (đã đăng nhập và server đã gửi MATCH_BEGIN) */
   const real = live && !!match && match.started && !!user;
-  const [now, setNow] = useState(Date.now());
-  const [downSince, setDownSince] = useState<number | null>(null);
+  const [, tick] = useState(0);
   const netDown = real && net.state !== 'connected';
 
   useEffect(() => {
     if (!real) return;
-    const id = window.setInterval(() => setNow(Date.now()), 250);
+    const id = window.setInterval(() => tick((n) => n + 1), 250);
     return () => window.clearInterval(id);
   }, [real]);
-  useEffect(() => setDownSince(netDown ? Date.now() : null), [netDown]);
 
   const fleet = real ? match.myFleet : designFleet;
   const opponent = real ? match.opponent.username : mode === 'ai' ? 'Hoa tiêu · AI' : 'Kraken';
@@ -201,9 +199,13 @@ export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPha
   const vLastShot = real ? match.lastShot : lastShot;
   const vLog = real ? match.log : log;
   const vTurn = real ? match.moveNo + 1 : turnNumber;
-  const vSeconds = real ? (match.turnDeadline ? Math.max(0, Math.ceil((match.turnDeadline - now) / 1000)) : 0) : secondsLeft;
-  const vElapsed = real ? Math.max(0, Math.floor((now - match.startedAt) / 1000)) : elapsed;
-  const vReconnectLeft = real ? (downSince ? Math.max(0, RECONNECT_SECONDS - Math.floor((now - downSince) / 1000)) : RECONNECT_SECONDS) : reconnectLeft;
+  const now = Date.now();
+  /** Trận tạm dừng thì hai đồng hồ đứng yên ở frozenAt */
+  const clockNow = (real && match.frozenAt) || now;
+  const secondsUntil = (t: number | null) => (t ? Math.max(0, Math.ceil((t - clockNow) / 1000)) : 0);
+  const vSeconds = real ? secondsUntil(match.turnDeadline) : secondsLeft;
+  const vElapsed = real ? Math.max(0, Math.floor((clockNow - match.startedAt) / 1000)) : elapsed;
+  const vReconnectLeft = real ? (match.downAt ? Math.max(0, RECONNECT_SECONDS - Math.floor((now - match.downAt) / 1000)) : RECONNECT_SECONDS) : reconnectLeft;
   const vOverlay: Battle2Overlay = real
     ? overlay === 'surrender'
       ? 'surrender'
@@ -227,6 +229,22 @@ export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPha
     if (real && match.restored) setCard('restored');
   }, [real, match?.restored]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Đồng hồ đang tính cho mình hay đối thủ */
+  const myClock = real ? match.myTurn : vPhase === 'turn' || vPhase === 'processing';
+  const oppWait = real && !opponentOnline && match.opponentDeadline ? Math.max(0, Math.ceil((match.opponentDeadline - now) / 1000)) : null;
+  const hasDeadline = real ? !!match.turnDeadline : vPhase !== 'ai-thinking';
+  const turnLeft = hasDeadline ? formatClock(vSeconds) : '--:--';
+  const turnClock =
+    real && match.result
+      ? { kind: 'paused', title: 'Trận kết thúc', sub: 'Đang mở kết quả…', value: '--:--', left: 0 }
+      : !opponentOnline
+        ? { kind: 'paused', title: `Chờ ${shortOpp} quay lại`, sub: `Đang dừng ở lượt của ${myClock ? 'bạn' : shortOpp}, còn ${turnLeft}`, value: oppWait === null ? '--:--' : formatClock(oppWait), left: (oppWait ?? 0) / RECONNECT_SECONDS }
+        : myClock
+          ? { kind: 'me', title: 'Lượt của bạn', sub: 'Thời gian còn lại của bạn', value: turnLeft, left: vSeconds / TURN_SECONDS }
+          : { kind: 'enemy', title: `Lượt của ${shortOpp}`, sub: hasDeadline ? `Thời gian còn lại của ${shortOpp}` : 'Đang tính nước đi', value: turnLeft, left: hasDeadline ? vSeconds / TURN_SECONDS : 0 };
+  /** Bàn cờ đang bị ngắm bắn được viền nổi */
+  const aimed = turnClock.kind === 'me' ? 'enemy' : turnClock.kind === 'enemy' ? 'home' : null;
+
   const isTurn = vPhase === 'turn' && opponentOnline;
   const targetTaken = !!target && !!vPlayerShots[cellKey(target.col, target.row)];
   const canFire = isTurn && !vOverlay && !!target && !targetTaken;
@@ -249,7 +267,7 @@ export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPha
     if (real && !opponentOnline)
       return {
         title: `${shortOpp} mất kết nối, trận tạm dừng`,
-        sub: `Máy chủ giữ nguyên bàn cờ và lượt chơi, chờ đối thủ quay lại tối đa ${match.opponentWaitSec ?? RECONNECT_SECONDS} giây.`,
+        sub: 'Bàn cờ và hai đồng hồ được giữ nguyên. Đối thủ không quay lại kịp thì bạn thắng.',
       };
     switch (vPhase) {
       case 'processing':
@@ -259,7 +277,7 @@ export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPha
       case 'enemy':
         return { title: `Đến lượt ${shortOpp}, giữ vững nhé!`, sub: 'Đợi đối thủ khai hỏa. Bạn chỉ có thể bắn khi đến lượt mình.' };
       case 'ai-thinking':
-        return { title: 'Hoa tiêu đang suy nghĩ…', sub: 'Máy chủ đang xử lý lượt AI. Bạn chưa thể khai hỏa.' };
+        return { title: `${shortOpp} đang suy nghĩ…`, sub: 'Máy chủ đang xử lý lượt AI. Bạn chưa thể khai hỏa.' };
       case 'timeout':
         return { title: 'Hết thời gian lượt chơi!', sub: `TURN_TIMEOUT · Máy chủ đã chuyển lượt sang ${shortOpp}.` };
       default:
@@ -278,6 +296,7 @@ export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPha
       : `PHÒNG ${code}  /  LƯỢT ${vTurn}`;
 
   const fireBar = (() => {
+    if (!opponentOnline) return { label: 'TẠM DỪNG', value: '—', msg: `Chưa thể bắn. Đang chờ ${shortOpp} kết nối lại.`, btn: 'ĐANG CHỜ ĐỐI THỦ', style: 'wait' };
     switch (vPhase) {
       case 'processing':
         return { label: 'MỤC TIÊU', value: targetLabel, msg: 'Yêu cầu đã gửi một lần. Chờ kết quả để cập nhật bàn cờ.', btn: 'ĐANG CHỜ MÁY CHỦ', style: 'wait' };
@@ -329,21 +348,23 @@ export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPha
           <h1 className="display page-header__title">{head.title}</h1>
           <p className="page-header__subtitle">{head.sub}</p>
         </header>
-        <div className="turn-timer" aria-live="polite">
-          <span className="turn-timer__label">THỜI GIAN CÒN LẠI</span>
-          <span className={`display turn-timer__value${isTurn && vSeconds <= 5 ? ' is-urgent' : ''}`}>
-            {real && !match.turnDeadline ? '--:--' : formatClock(vSeconds)}
+        <div className={`turn-clock is-${turnClock.kind}`}>
+          <span className="turn-clock__text">
+            <span className="display turn-clock__title">{turnClock.title}</span>
+            <span className="turn-clock__sub">{turnClock.sub}</span>
           </span>
+          <span className={`display turn-clock__value${isTurn && vSeconds <= 5 ? ' is-urgent' : ''}`}>{turnClock.value}</span>
+          <span className="turn-clock__bar" style={{ width: `${Math.min(1, turnClock.left) * 100}%` }} />
         </div>
       </div>
 
       <div className="battle__body">
-        <section className="sea-card">
+        <section className={`sea-card${aimed === 'home' ? ' is-aimed-home' : ''}`}>
           <div className="sea-card__head">
             <h2 className={`display sea-card__title${boardCaps ? ' is-caps' : ''}`}>{boardCaps ? 'BÀN CỜ CỦA TÔI' : 'Hạm đội của bạn'}</h2>
             <span className="chip sea-card__chip">{`${shipsAfloat(fleet, vEnemyShots)} / 5 tàu còn`}</span>
           </div>
-          <p className="sea-card__sub muted">{meName} · Giữ vững boong tàu!</p>
+          <p className="sea-card__sub muted">{aimed === 'home' ? `◎ ${shortOpp} đang ngắm bắn vào đây` : `${meName} · Giữ vững boong tàu!`}</p>
           <div className="sea-card__grid">
             <Board cell={CELL} tone="home" label="Hạm đội của bạn">
               {SHIPS.map(({ id }) => {
@@ -359,12 +380,12 @@ export function Battle2Screen({ fleet: designFleet, mode, onNavigate, initialPha
           <Legend swatch="#65cfc8" swatchLabel="Tàu của bạn" />
         </section>
 
-        <section className="sea-card sea-card--enemy">
+        <section className={`sea-card sea-card--enemy${aimed === 'enemy' ? ' is-aimed-enemy' : vPhase === 'result' ? '' : ' is-locked'}`}>
           <div className="sea-card__head">
             <h2 className={`display sea-card__title${boardCaps ? ' is-caps' : ''}`}>{boardCaps ? 'BÀN CỜ ĐỐI PHƯƠNG' : opponent}</h2>
             <span className="chip sea-card__chip sea-card__chip--enemy">{`${enemyAfloatCount} / 5 tàu còn`}</span>
           </div>
-          <p className="sea-card__sub muted">Đoán thật chuẩn, bắn thật trúng!</p>
+          <p className="sea-card__sub muted">{aimed === 'enemy' ? '◎ Bạn bắn vào đây' : 'Tạm khóa, chờ đến lượt bạn'}</p>
           <div className="sea-card__grid">
             <Board
               cell={CELL}

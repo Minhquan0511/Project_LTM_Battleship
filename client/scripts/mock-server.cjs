@@ -147,7 +147,8 @@ function leaveSession(c) {
     setState(s, 'DISCONNECTED_IN_GAME');
     pauseMatch(m);
     const other = otherUserId(m, s.user.id);
-    if (other) toUser(other, 'OPPONENT_DISCONNECTED', { match_id: m.id, reconnect_wait_sec: RECONNECT_SEC });
+    if (other) toUser(other, 'OPPONENT_DISCONNECTED', { match_id: m.id, reconnect_wait_sec: RECONNECT_SEC, turn_remaining_ms: remainingMs(m), elapsed_ms: elapsedMs(m) });
+    s.reconnectUntil = Date.now() + RECONNECT_SEC * 1000;
     s.disconnectTimer = setTimeout(() => {
       const idx = m.players.indexOf(s.user.id);
       endMatch(m, 1 - idx, 'RECONNECT_TIMEOUT');
@@ -183,7 +184,7 @@ function resumeInMatch(s) {
   setState(s, m.phase === 'PLAYING' ? 'IN_GAME' : 'PLACING_SHIPS');
   const other = otherUserId(m, s.user.id);
   if (!m.players.some((uid) => uid && sessionByUser.get(uid)?.state === 'DISCONNECTED_IN_GAME')) resumeMatch(m);
-  if (other) toUser(other, 'OPPONENT_RECONNECTED', { match_id: m.id, turn_remaining_ms: remainingMs(m) });
+  if (other) toUser(other, 'OPPONENT_RECONNECTED', { match_id: m.id, turn_remaining_ms: remainingMs(m), elapsed_ms: elapsedMs(m) });
   event(s.conn, 'MATCH_SYNC', matchSync(m, s.user.id));
 }
 
@@ -359,6 +360,7 @@ function createMatch(uidA, uidB, isAi = false, aiLevel = null) {
 
 function beginMatch(m) {
   m.phase = 'PLAYING';
+  m.beginAt = Date.now();
   m.turn = rand(2);
   for (const uid of m.players) if (uid) setState(sessionByUser.get(uid), 'IN_GAME');
   startTurn(m);
@@ -379,16 +381,21 @@ function startTurn(m) {
   m.turnTimer = setTimeout(() => onTurnTimeout(m), TURN_SEC * 1000);
 }
 
+/** Thời gian đã đấu, không tính lúc xếp tàu và lúc tạm dừng */
+const elapsedMs = (m) => (m.phase === 'PLAYING' ? (m.paused ? m.pausedAt : Date.now()) - m.beginAt : 0);
+
 function pauseMatch(m) {
   if (m.paused || m.phase !== 'PLAYING') return;
   m.pausedRemaining = remainingMs(m) || TURN_SEC * 1000;
   m.paused = true;
+  m.pausedAt = Date.now();
   clearTimeout(m.turnTimer);
 }
 
 function resumeMatch(m) {
   if (!m.paused) return;
   m.paused = false;
+  m.beginAt += Date.now() - m.pausedAt;
   if (m.isAi && m.turn === 1) {
     m.turnTimer = setTimeout(() => aiMove(m), AI_DELAY_MS);
     return;
@@ -542,7 +549,8 @@ function matchSync(m, uid) {
     next_turn_user_id: m.phase === 'PLAYING' ? turnUserId(m) : null,
     turn_remaining_ms: remainingMs(m),
     opponent_online: m.isAi || !!(other && sessionByUser.get(other)?.conn),
-    elapsed_ms: Date.now() - m.startedAt * 1000,
+    opponent_wait_ms: other && !sessionByUser.get(other)?.conn ? Math.max(0, sessionByUser.get(other).reconnectUntil - Date.now()) : 0,
+    elapsed_ms: elapsedMs(m),
   };
 }
 

@@ -29,6 +29,7 @@ typedef struct client {
     int user_id;                      /* NO_USER nếu chưa đăng nhập            */
     time_t last_recv_time;            /* lần cuối nhận được dữ liệu            */
     int should_close;                 /* 1 = gửi hết out_buf rồi đóng          */
+    const char *close_reason;         /* vì sao đóng, chỉ dùng cho log         */
 } client_t;
 
 /* Khởi tạo bảng client (gọi một lần lúc khởi động) */

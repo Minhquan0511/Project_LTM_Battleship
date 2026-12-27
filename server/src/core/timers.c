@@ -41,8 +41,10 @@ static void check_ping_timeout(client_t *c, void *arg)
 {
     time_t now = *(time_t *)arg;
     if (!c->should_close && now - c->last_recv_time > g_config.ping_timeout_sec) {
-        log_write(LOG_WARNING, c->conn_id, c->user_id, NULL, "qua thoi gian PING, dong ket noi");
+        log_write(LOG_WARNING, c->conn_id, c->user_id, NULL, "im lang %ld giay (gioi han %d), dong ket noi",
+                  (long)(now - c->last_recv_time), g_config.ping_timeout_sec);
         c->should_close = 1;
+        c->close_reason = "client im lang qua lau";
     }
 }
 

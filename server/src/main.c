@@ -84,7 +84,8 @@ static int create_listen_socket(int port, int backlog)
 static void drop_client(client_t *c, const char *reason)
 {
     log_write(LOG_INFO, c->conn_id, c->user_id, NULL,
-              "ngat ket noi %s:%d (%s)", c->ip, c->port, reason);
+              "ngat ket noi %s:%d (%s), lan cuoi nhan du lieu %ld giay truoc",
+              c->ip, c->port, reason, (long)(time(NULL) - c->last_recv_time));
     session_on_disconnect(c);
     conn_close(c);
 }
@@ -98,6 +99,7 @@ static void handle_readable(client_t *c)
     int n = conn_read(c);
     if (n == 0) {
         c->should_close = 1; /* client đã đóng: gửi hết phản hồi rồi mới đóng */
+        c->close_reason = "client dong ket noi";
         return;
     }
     if (n == -1) {
@@ -121,6 +123,7 @@ static void handle_readable(client_t *c)
             reply_error(c, "ERROR", NO_REQ_ID, "MESSAGE_TOO_LARGE",
                         "Ban tin rong hoac vuot qua kich thuoc cho phep");
             c->should_close = 1; /* gửi xong lỗi rồi đóng */
+            c->close_reason = "ban tin sai do dai";
             break;
         }
         dispatcher_handle(c, json_buf, json_len);
@@ -224,7 +227,7 @@ int main(int argc, char **argv)
             }
             /* Client bị đánh dấu đóng và đã gửi hết dữ liệu */
             if (c->should_close && c->out_len == 0) {
-                drop_client(c, "server chu dong dong");
+                drop_client(c, c->close_reason != NULL ? c->close_reason : "server chu dong dong");
             }
         }
 

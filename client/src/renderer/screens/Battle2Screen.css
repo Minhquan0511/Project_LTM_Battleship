@@ -139,3 +139,92 @@
   font-size: 22px;
   line-height: 40.05px; /* giữ chiều cao dòng của tiêu đề 25px */
 }
+
+/* Đồng hồ lượt: màu nền cho biết đang tính giờ cho ai */
+.turn-clock {
+  position: relative;
+  width: 420px;
+  height: 84px;
+  margin-top: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 22px 8px;
+  overflow: hidden;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-card);
+}
+
+.turn-clock.is-me {
+  background: var(--color-yellow);
+}
+
+.turn-clock.is-enemy {
+  background: #ffb9a3;
+}
+
+.turn-clock.is-paused {
+  background: #dfe9ef;
+}
+
+.turn-clock__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.turn-clock__title,
+.turn-clock__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.turn-clock__title {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.turn-clock__sub {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.turn-clock__value {
+  flex-shrink: 0;
+  font-size: 42px;
+  line-height: 1;
+}
+
+.turn-clock__value.is-urgent {
+  color: #a8321a;
+}
+
+.turn-clock__bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 8px;
+  background: var(--color-ink);
+  transition: width 250ms linear;
+}
+
+/* Bàn cờ đang bị ngắm: viền dày cùng màu với đồng hồ lượt */
+.sea-card.is-aimed-enemy {
+  box-shadow: 0 0 0 5px var(--color-yellow);
+}
+
+.sea-card.is-aimed-home {
+  box-shadow: 0 0 0 5px #ffb9a3;
+}
+
+.is-aimed-enemy .sea-card__sub,
+.is-aimed-home .sea-card__sub {
+  font-weight: 800;
+  color: var(--color-ink);
+}
+
+.sea-card.is-locked .sea-card__grid {
+  opacity: 0.55;
+}

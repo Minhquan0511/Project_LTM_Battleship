@@ -3,6 +3,7 @@
  */
 #include <stdio.h>
 #include <stdarg.h>
+#include <string.h>
 #include <time.h>
 
 #include "log.h"
@@ -36,24 +37,72 @@ void log_close(void)
     }
 }
 
+/* Nối thêm vào buf, đầy thì bỏ phần thừa */
+static void append(char *buf, size_t size, const char *fmt, ...)
+{
+    size_t len = strlen(buf);
+    va_list args;
+    va_start(args, fmt);
+    vsnprintf(buf + len, size - len, fmt, args);
+    va_end(args);
+}
+
+static int is_secret(const char *key)
+{
+    return strstr(key, "password") != NULL || strcmp(key, "session_id") == 0;
+}
+
+static void append_fields(const cJSON *obj, char *buf, size_t size)
+{
+    const cJSON *v;
+    cJSON_ArrayForEach(v, obj) {
+        append(buf, size, "%s%s=", v == obj->child ? "" : " ", v->string);
+        if (is_secret(v->string)) append(buf, size, "***");
+        else if (cJSON_IsString(v)) append(buf, size, "%s", v->valuestring);
+        else if (cJSON_IsNumber(v)) append(buf, size, "%.0f", v->valuedouble);
+        else if (cJSON_IsBool(v)) append(buf, size, "%s", cJSON_IsTrue(v) ? "true" : "false");
+        else if (cJSON_IsArray(v)) append(buf, size, "[%d muc]", cJSON_GetArraySize(v));
+        else if (cJSON_IsObject(v)) {
+            append(buf, size, "{");
+            append_fields(v, buf, size);
+            append(buf, size, "}");
+        } else append(buf, size, "null");
+    }
+}
+
+const char *log_json(const cJSON *data, char *buf, size_t size)
+{
+    buf[0] = '\0';
+    if (cJSON_IsObject(data)) append_fields(data, buf, size);
+    return buf[0] != '\0' ? buf : "(khong co du lieu)";
+}
+
 void log_write(log_level_t level, int conn_id, int user_id,
                const char *msg_type, const char *fmt, ...)
 {
     FILE *out = g_log_file != NULL ? g_log_file : stderr;
     char time_str[32];
-    time_t now = time(NULL);
-    strftime(time_str, sizeof(time_str), "%Y-%m-%d %H:%M:%S", localtime(&now));
+    struct timespec now;
+    clock_gettime(CLOCK_REALTIME, &now);
+    strftime(time_str, sizeof(time_str), "%Y-%m-%d %H:%M:%S", localtime(&now.tv_sec));
 
-    fprintf(out, "%s | %-7s | conn=", time_str, level_name(level));
+    fprintf(out, "%s.%03ld | %-7s | conn=", time_str, now.tv_nsec / 1000000, level_name(level));
     if (conn_id >= 0) fprintf(out, "%d", conn_id); else fputc('-', out);
     fputs(" | user=", out);
     if (user_id >= 0) fprintf(out, "%d", user_id); else fputc('-', out);
-    fprintf(out, " | type=%s | ", msg_type != NULL ? msg_type : "-");
 
+    char text[640];
+    snprintf(text, sizeof(text), " | type=%.40s | ", msg_type != NULL ? msg_type : "-");
+    size_t len = strlen(text);
     va_list args;
     va_start(args, fmt);
-    vfprintf(out, fmt, args);
+    vsnprintf(text + len, sizeof(text) - len, fmt, args);
     va_end(args);
-    fputc('\n', out);
+
+    /* Client có thể gửi kí tự xuống dòng: đổi thành dấu cách để không tạo dòng log giả */
+    for (char *p = text; *p != '\0'; p++) {
+        if ((unsigned char)*p < ' ' || *p == 127) *p = ' ';
+    }
+    fprintf(out, "%s\n", text);
     fflush(out);
 }

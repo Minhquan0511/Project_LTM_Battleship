@@ -93,7 +93,12 @@ export interface LiveMatch {
   lastShot: { col: number; row: number } | null;
   log: LiveLogEntry[];
   opponentOnline: boolean;
-  opponentWaitSec: number | null;
+  /** Đối thủ rớt mạng: quá lúc này mà chưa quay lại thì họ thua */
+  opponentDeadline: number | null;
+  /** Khác null = trận tạm dừng, mọi đồng hồ đứng yên tại thời điểm này */
+  frozenAt: number | null;
+  /** Mình rớt mạng từ lúc nào, null = đang có mạng */
+  downAt: number | null;
   restored: boolean;
   startedAt: number;
   shots: number;
@@ -212,6 +217,14 @@ function schedulePhase(matchId: number, delayMs: number) {
 
 const deadlineFrom = (ms: unknown) => (typeof ms === 'number' && ms > 0 ? Date.now() + ms : null);
 
+/** Đặt lại hai đồng hồ (lượt và trận) theo số server gửi; paused = đứng yên */
+const clocksFrom = (d: { turn_remaining_ms?: number; elapsed_ms?: number }, m: LiveMatch, paused: boolean) => ({
+  turnDeadline: deadlineFrom(d.turn_remaining_ms),
+  startedAt: typeof d.elapsed_ms === 'number' ? Date.now() - d.elapsed_ms : m.startedAt,
+  frozenAt: paused ? Date.now() : null,
+  downAt: null,
+});
+
 const pushLog = (log: LiveLogEntry[], e: LiveLogEntry) => [e, ...log].slice(0, 3);
 
 function newMatch(d: { match_id: number; opponent?: Partial<LiveOpponent>; is_ai?: boolean; ai_level?: string | null }): LiveMatch {
@@ -242,7 +255,9 @@ function newMatch(d: { match_id: number; opponent?: Partial<LiveOpponent>; is_ai
     lastShot: null,
     log: [],
     opponentOnline: true,
-    opponentWaitSec: null,
+    opponentDeadline: null,
+    frozenAt: null,
+    downAt: null,
     restored: false,
     startedAt: Date.now(),
     shots: 0,
@@ -267,14 +282,19 @@ export function handleServerMessage(msg: WireMessage) {
         set({ user: { user_id: d.user_id, username: d.username, elo: d.elo } });
         notify('connection', 'Đã kết nối lại máy chủ.');
         if (!d.state || d.state === 'ONLINE') {
-          if (get().match && !get().match!.result) set({ match: null });
-          if (get().screen === 'login') navigate('home2');
+          const missedEnd = !!get().match && !get().match!.result;
+          if (missedEnd) {
+            set({ match: null });
+            showToast('Trận đấu đã kết thúc khi bạn mất kết nối.', 'info');
+          }
+          if (missedEnd || get().screen === 'login') navigate('home2');
           refreshLobby();
         }
       } else {
+        const lost = !!get().match && !get().match!.result;
         resetSession();
         navigate('login');
-        showToast('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.');
+        showToast(lost ? 'Bạn mất kết nối quá lâu nên trận đã kết thúc. Vui lòng đăng nhập lại.' : 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.');
       }
       break;
 
@@ -360,8 +380,7 @@ export function handleServerMessage(msg: WireMessage) {
         started: true,
         myTurn,
         phase: myTurn ? 'turn' : waitPhase(m),
-        turnDeadline: deadlineFrom(d.turn_remaining_ms),
-        startedAt: Date.now(),
+        ...clocksFrom({ ...d, elapsed_ms: 0 }, m, !m.opponentOnline),
       });
       navigate(m.isAi ? 'ai-battle' : 'battle2');
       if (!m.isAi) notify('ready', `${m.opponent.username} đã sẵn sàng, trận đấu bắt đầu!`);
@@ -387,12 +406,12 @@ export function handleServerMessage(msg: WireMessage) {
     }
 
     case EVT.OPPONENT_DISCONNECTED:
-      updateMatch({ opponentOnline: false, opponentWaitSec: d.reconnect_wait_sec ?? null });
+      updateMatch((m) => ({ opponentOnline: false, opponentDeadline: deadlineFrom(d.reconnect_wait_sec * 1000), ...clocksFrom(d, m, true) }));
       notify('connection', `${get().match?.opponent.username ?? 'Đối thủ'} mất kết nối, trận tạm dừng.`);
       break;
 
     case EVT.OPPONENT_RECONNECTED:
-      updateMatch((m) => ({ opponentOnline: true, opponentWaitSec: null, turnDeadline: deadlineFrom(d.turn_remaining_ms) ?? m.turnDeadline }));
+      updateMatch((m) => ({ opponentOnline: true, opponentDeadline: null, ...clocksFrom(d, m, false) }));
       notify('connection', 'Đối thủ đã kết nối lại.');
       break;
 
@@ -488,10 +507,10 @@ function applyMatchSync(d: any) {
     phase: myTurn ? 'turn' : waitPhase(m),
     nextPhase: null,
     lastShot: null,
-    turnDeadline: deadlineFrom(d.turn_remaining_ms),
+    ...clocksFrom(d, m, d.opponent_online === false),
     opponentOnline: d.opponent_online ?? true,
+    opponentDeadline: deadlineFrom(d.opponent_wait_ms),
     restored: true,
-    startedAt: typeof d.elapsed_ms === 'number' ? Date.now() - d.elapsed_ms : m.startedAt,
     shots: Object.keys(myShots).length,
     hits: Object.values(myShots).filter((v) => v === 'hit').length,
   };
@@ -516,7 +535,7 @@ function applyMatchEnd(d: MatchEndData) {
     delta,
     eloBefore: me.elo,
     eloAfter: me.elo + delta,
-    durationSec: Math.max(0, Math.round((Date.now() - m.startedAt) / 1000)),
+    durationSec: Math.max(0, Math.round(((m.frozenAt ?? Date.now()) - m.startedAt) / 1000)),
     enemySunk: Object.keys(m.enemySunkFleet).length,
     mySunk: countSunk(m.myFleet, m.enemyShots),
     shots: m.shots,
@@ -565,6 +584,8 @@ export function connectSession(): () => void {
   if (!bridge) return () => {};
   const onStatus = (net: NetStatus) => {
     set({ net });
+    // Mình rớt mạng: dừng đồng hồ, MATCH_SYNC sẽ đặt lại khi vào lại trận
+    if (net.state !== 'connected') updateMatch((m) => ({ frozenAt: m.frozenAt ?? Date.now(), downAt: m.downAt ?? Date.now() }));
     resumeAfterReload(net);
   };
   bridge.getStatus().then(onStatus);

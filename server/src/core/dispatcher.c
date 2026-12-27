@@ -111,6 +111,12 @@ void dispatcher_handle(client_t *c, const char *json, size_t len)
     }
     const char *type = type_item->valuestring;
 
+    if (strcmp(type, "PING") != 0) {
+        char text[400];
+        log_write(LOG_INFO, c->conn_id, c->user_id, type, "NHAN req_id=%d %zuB: %s", req_id, len,
+                  log_json(cJSON_GetObjectItemCaseSensitive(msg, "data"), text, sizeof(text)));
+    }
+
     const route_t *route = find_route(type);
     if (route == NULL) {
         reply_error(c, type, req_id, "UNKNOWN_TYPE", "Loai ban tin khong ton tai");
@@ -131,9 +137,6 @@ void dispatcher_handle(client_t *c, const char *json, size_t len)
         data = cJSON_AddObjectToObject(msg, "data");
     }
 
-    if (strcmp(type, "PING") != 0) {
-        log_write(LOG_INFO, c->conn_id, c->user_id, type, "nhan yeu cau req_id=%d", req_id);
-    }
     route->fn(c, type, req_id, data);
     cJSON_Delete(msg);
 }

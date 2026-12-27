@@ -53,6 +53,8 @@ typedef struct {
     long long ai_move_at_ms;             /* máy bắn lúc nào                     */
     int paused;                          /* 1 = đang tạm dừng vì có người rớt mạng */
     long long paused_remaining_ms;       /* thời gian lượt còn lại lúc tạm dừng */
+    long long paused_at_ms;              /* tạm dừng lúc nào                    */
+    long long begin_ms;                  /* bắt đầu bắn lúc nào, dời đi mỗi lần tạm dừng */
     long long reconnect_deadline_ms[2];  /* hạn chót kết nối lại của người i    */
     int timeouts[2];                     /* số lần quá giờ liên tiếp           */
 

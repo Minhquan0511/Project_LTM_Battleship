@@ -155,6 +155,36 @@ static long long remaining_ms(const match_t *m, long long now_ms)
     return left > 0 ? left : 0;
 }
 
+/* Thời gian trận đã đấu (mili giây), không tính lúc xếp tàu và lúc tạm dừng */
+static long long elapsed_ms(const match_t *m, long long now_ms)
+{
+    if (m->phase != MATCH_PLAYING) return 0;
+    return (m->paused ? m->paused_at_ms : now_ms) - m->begin_ms;
+}
+
+/* Tên người số i để ghi log */
+static const char *log_name(const match_t *m, int i)
+{
+    if (m->user_ids[i] == AI_USER_ID) return "may";
+    session_t *s = session_find_by_user(m->user_ids[i]);
+    return s != NULL ? s->username : "?";
+}
+
+/* Trạng thái hai đồng hồ để ghi log, ví dụ "luot tram con 21.3s, da dau 118.0s".
+ * Trả về chuỗi dùng chung, lần gọi sau ghi đè. */
+static const char *clock_text(const match_t *m, long long now_ms)
+{
+    static char buf[128];
+    if (m->phase != MATCH_PLAYING) return "dang xep tau, chua tinh gio";
+    if (m->user_ids[m->turn] == AI_USER_ID) {
+        snprintf(buf, sizeof(buf), "luot may, da dau %.1fs", elapsed_ms(m, now_ms) / 1000.0);
+    } else {
+        snprintf(buf, sizeof(buf), "luot %s con %.1fs, da dau %.1fs", log_name(m, m->turn),
+                 remaining_ms(m, now_ms) / 1000.0, elapsed_ms(m, now_ms) / 1000.0);
+    }
+    return buf;
+}
+
 /* Báo cho user_id biết lời xin đấu lại của trận match_id không còn nữa.
  * reason: DECLINED (bị từ chối), CANCELLED (người xin huỷ), OPPONENT_BUSY (người kia vào trận khác) */
 static void send_rematch_cancelled(int user_id, int match_id, const char *reason)
@@ -286,9 +316,12 @@ static void begin_match(match_t *m, long long now_ms)
 {
     m->phase = MATCH_PLAYING;
     m->turn = rand() % 2;
+    m->begin_ms = now_ms;
+    m->paused_at_ms = now_ms; /* đối thủ có thể đã rớt mạng từ lúc xếp tàu */
     start_turn(m, now_ms);
 
     for (int i = 0; i < 2; i++) {
+        if (m->reconnect_deadline_ms[i] != 0) continue; /* vẫn đang mất kết nối */
         set_player_state(m->user_ids[i], PLAYER_IN_GAME, m->match_id);
     }
 
@@ -298,7 +331,8 @@ static void begin_match(match_t *m, long long now_ms)
     cJSON_AddNumberToObject(data, "turn_remaining_ms", (double)remaining_ms(m, now_ms));
     send_to_both(m, "MATCH_BEGIN", data);
 
-    log_write(LOG_INFO, -1, -1, "MATCH_BEGIN", "tran %d bat dau", m->match_id);
+    log_write(LOG_INFO, -1, -1, "MATCH_BEGIN", "tran %d bat dau: %s%s", m->match_id,
+              clock_text(m, now_ms), m->paused ? ", dang tam dung vi co nguoi mat ket noi" : "");
     lobby_broadcast_update();
 }
 
@@ -331,6 +365,10 @@ static void end_match(match_t *m, int winner_index, const char *reason)
 {
     /* Mỗi trận chỉ được kết thúc một lần (ví dụ đầu hàng đúng lúc hết giờ) */
     if (m->phase == MATCH_ENDED || m->phase == MATCH_FREE) return;
+    long long now_ms = timers_now_ms();
+    log_write(LOG_INFO, -1, m->user_ids[winner_index], "MATCH_END", "tran %d ket thuc: %s thang %s, ly do %s, %d nuoc, %s",
+              m->match_id, log_name(m, winner_index), log_name(m, 1 - winner_index), reason,
+              m->move_count, clock_text(m, now_ms));
     m->phase = MATCH_ENDED;
 
     int winner_id = m->user_ids[winner_index];
@@ -393,7 +431,6 @@ static void end_match(match_t *m, int winner_index, const char *reason)
         }
     }
 
-    log_write(LOG_INFO, -1, winner_id, "MATCH_END", "tran %d ket thuc: %s", m->match_id, reason);
     remember_recent(m);
     m->phase = MATCH_FREE; /* giải phóng ô trận */
     lobby_broadcast_update();
@@ -407,6 +444,7 @@ static void apply_fire(match_t *m, int shooter_index, int row, int col,
                        fire_result_t result, int sunk_index, long long now_ms)
 {
     board_t *target = &m->boards[1 - shooter_index];
+    double left_sec = remaining_ms(m, now_ms) / 1000.0; /* đọc trước khi đổi lượt, để ghi log */
 
     /* Ghi lại nước đi để lưu vào bảng Moves và xem lại */
     move_t *mv = &m->moves[m->move_count];
@@ -427,6 +465,9 @@ static void apply_fire(match_t *m, int shooter_index, int row, int col,
         m->turn_deadline_ms = 0;
         m->ai_move_at_ms = 0;
     }
+    log_write(LOG_INFO, -1, mv->shooter_id, "FIRE_RESULT", "tran %d nuoc %d: %s ban %c%d %s luc con %.1fs -> %s",
+              m->match_id, mv->move_no, log_name(m, shooter_index), 'A' + col, row + 1,
+              rules_fire_result_code(result), left_sec, over ? "het tau" : clock_text(m, now_ms));
 
     cJSON *data = cJSON_CreateObject();
     cJSON_AddNumberToObject(data, "match_id", m->match_id);
@@ -797,7 +838,10 @@ static void send_match_sync(const match_t *m, int user_id, long long now_ms)
     session_t *os = (other_id == AI_USER_ID) ? NULL : session_find_by_user(other_id);
     int other_online = (other_id == AI_USER_ID) || (os != NULL && os->client != NULL && m->reconnect_deadline_ms[1 - idx] == 0);
     cJSON_AddBoolToObject(d, "opponent_online", other_online);
-    cJSON_AddNumberToObject(d, "elapsed_ms", (double)((long)time(NULL) - m->started_at) * 1000);
+    /* Đối thủ cũng đang rớt mạng: còn chờ họ bao lâu */
+    long long wait_left = m->reconnect_deadline_ms[1 - idx] - now_ms;
+    cJSON_AddNumberToObject(d, "opponent_wait_ms", wait_left > 0 ? (double)wait_left : 0);
+    cJSON_AddNumberToObject(d, "elapsed_ms", (double)elapsed_ms(m, now_ms));
 
     send_to_user(user_id, "MATCH_SYNC", d);
 }
@@ -810,6 +854,7 @@ static void pause_match(match_t *m, long long now_ms)
     if (m->paused_remaining_ms == 0 && m->user_ids[m->turn] != AI_USER_ID) {
         m->paused_remaining_ms = (long long)g_config.turn_time_sec * 1000;
     }
+    m->paused_at_ms = now_ms;
     m->paused = 1;
 }
 
@@ -819,6 +864,7 @@ static void resume_match(match_t *m, long long now_ms)
     if (!m->paused) return;
     m->paused = 0;
     if (m->phase != MATCH_PLAYING) return;
+    m->begin_ms += now_ms - m->paused_at_ms; /* bỏ khoảng tạm dừng khỏi thời gian trận */
     if (m->user_ids[m->turn] == AI_USER_ID) {
         m->ai_move_at_ms = now_ms + AI_THINK_MS;
     } else {
@@ -840,14 +886,16 @@ void match_on_disconnect(match_t *m, int user_id, long long now_ms)
     pause_match(m, now_ms);
     m->reconnect_deadline_ms[idx] = now_ms + (long long)g_config.reconnect_wait_sec * 1000;
 
-    /* Báo đối thủ */
+    /* Báo đối thủ, kèm hai đồng hồ đã dừng để hai máy hiện giống nhau */
     cJSON *ev = cJSON_CreateObject();
     cJSON_AddNumberToObject(ev, "match_id", m->match_id);
     cJSON_AddNumberToObject(ev, "reconnect_wait_sec", g_config.reconnect_wait_sec);
+    cJSON_AddNumberToObject(ev, "turn_remaining_ms", (double)remaining_ms(m, now_ms));
+    cJSON_AddNumberToObject(ev, "elapsed_ms", (double)elapsed_ms(m, now_ms));
     send_to_user(m->user_ids[1 - idx], "OPPONENT_DISCONNECTED", ev);
 
-    log_write(LOG_WARNING, -1, user_id, NULL, "tran %d: mat ket noi, cho %d giay",
-              m->match_id, g_config.reconnect_wait_sec);
+    log_write(LOG_WARNING, -1, user_id, "DISCONNECT", "tran %d: %s mat ket noi, dung dong ho (%s), cho toi da %d giay",
+              m->match_id, log_name(m, idx), clock_text(m, now_ms), g_config.reconnect_wait_sec);
 }
 
 void match_on_resume(match_t *m, int user_id, long long now_ms)
@@ -855,6 +903,11 @@ void match_on_resume(match_t *m, int user_id, long long now_ms)
     int idx = player_index(m, user_id);
     if (idx < 0 || m->phase == MATCH_FREE || m->phase == MATCH_ENDED) return;
 
+    /* Vắng mặt bao lâu, để ghi log; không có hạn chót tức là chưa hề mất kết nối */
+    double away_sec = 0;
+    if (m->reconnect_deadline_ms[idx] != 0) {
+        away_sec = g_config.reconnect_wait_sec - (m->reconnect_deadline_ms[idx] - now_ms) / 1000.0;
+    }
     m->reconnect_deadline_ms[idx] = 0;
     set_player_state(user_id, m->phase == MATCH_PLAYING ? PLAYER_IN_GAME : PLAYER_PLACING_SHIPS, m->match_id);
 
@@ -866,10 +919,13 @@ void match_on_resume(match_t *m, int user_id, long long now_ms)
     cJSON *ev = cJSON_CreateObject();
     cJSON_AddNumberToObject(ev, "match_id", m->match_id);
     cJSON_AddNumberToObject(ev, "turn_remaining_ms", (double)remaining_ms(m, now_ms));
+    cJSON_AddNumberToObject(ev, "elapsed_ms", (double)elapsed_ms(m, now_ms));
     send_to_user(m->user_ids[1 - idx], "OPPONENT_RECONNECTED", ev);
 
     send_match_sync(m, user_id, now_ms);
-    log_write(LOG_INFO, -1, user_id, "MATCH_SYNC", "tran %d: da ket noi lai", m->match_id);
+    log_write(LOG_INFO, -1, user_id, "MATCH_SYNC", "tran %d: %s vao lai sau %.1fs, %s (%s)", m->match_id,
+              log_name(m, idx), away_sec, m->paused ? "van tam dung cho nguoi kia" : "dong ho chay tiep",
+              clock_text(m, now_ms));
 }
 
 /* Giữ giá trị nhỏ hơn giữa best và t (bỏ qua t = 0 nghĩa là không đặt hẹn) */
@@ -901,8 +957,8 @@ static void handle_turn_timeout(match_t *m, long long now_ms)
 {
     int idx = m->turn;
     m->timeouts[idx]++;
-    log_write(LOG_INFO, -1, m->user_ids[idx], "TURN_TIMEOUT", "tran %d: qua gio lan %d",
-              m->match_id, m->timeouts[idx]);
+    log_write(LOG_INFO, -1, m->user_ids[idx], "TURN_TIMEOUT", "tran %d: %s qua gio lan %d/%d, xu li tre %lldms",
+              m->match_id, log_name(m, idx), m->timeouts[idx], g_config.max_turn_timeouts, now_ms - m->turn_deadline_ms);
 
     if (m->timeouts[idx] >= g_config.max_turn_timeouts) {
         end_match(m, 1 - idx, "TURN_TIMEOUT_LIMIT");
@@ -932,6 +988,8 @@ void match_tick(long long now_ms)
             long long deadline = m->reconnect_deadline_ms[p];
             if (deadline != 0 && now_ms >= deadline) {
                 int loser_id = m->user_ids[p];
+                log_write(LOG_WARNING, -1, loser_id, "RECONNECT_TIMEOUT", "tran %d: %s khong quay lai sau %d giay, xu thua",
+                          m->match_id, log_name(m, p), g_config.reconnect_wait_sec);
                 m->reconnect_deadline_ms[p] = 0;
                 end_match(m, 1 - p, "RECONNECT_TIMEOUT");
                 /* Người đó vẫn chưa quay lại thì xoá phiên */

@@ -324,6 +324,55 @@ static void test_reconnect(match_t *m)
     A = A2; /* từ giờ người chơi 1 dùng socket mới */
 }
 
+/* Hai người phải thấy cùng thời gian lượt và thời gian trận sau khi có người rớt mạng */
+static void test_clock_sync(void)
+{
+    printf("Dong ho hai may khop nhau khi rot mang va vao lai\n");
+    match_t *m = match_create(1, 2, 0, AI_MEDIUM);
+    place_valid(A, m->match_id);
+    place_valid(B, m->match_id);
+    long long t0 = m->begin_ms;
+
+    /* A rớt sau 10 giây: hai đồng hồ dừng ở 20 giây lượt và 10 giây trận */
+    match_on_disconnect(m, 1, t0 + 10000);
+    cJSON *ev = fake_last(B, "OPPONENT_DISCONNECTED");
+    CHECK(data_int(ev, "turn_remaining_ms") == 20000 && data_int(ev, "elapsed_ms") == 10000);
+
+    /* A vào lại sau 40 giây: hai người nhận cùng số, không tính 40 giây đã dừng */
+    match_on_resume(m, 1, t0 + 50000);
+    cJSON *sync = fake_last(A, "MATCH_SYNC");
+    ev = fake_last(B, "OPPONENT_RECONNECTED");
+    CHECK(data_int(sync, "turn_remaining_ms") == 20000 && data_int(ev, "turn_remaining_ms") == 20000);
+    CHECK(data_int(sync, "elapsed_ms") == 10000 && data_int(ev, "elapsed_ms") == 10000);
+    CHECK(data_int(sync, "opponent_wait_ms") == 0);
+
+    /* Cả hai cùng rớt, A vào trước: đồng hồ vẫn dừng, A biết còn chờ B bao lâu */
+    match_on_disconnect(m, 1, t0 + 55000);
+    match_on_disconnect(m, 2, t0 + 60000);
+    match_on_resume(m, 1, t0 + 70000);
+    sync = fake_last(A, "MATCH_SYNC");
+    CHECK(m->paused && data_int(sync, "opponent_wait_ms") == 50000);
+    CHECK(data_int(sync, "turn_remaining_ms") == 15000 && data_int(sync, "elapsed_ms") == 15000);
+    match_on_resume(m, 2, t0 + 80000);
+    CHECK(!m->paused && data_int(fake_last(A, "OPPONENT_RECONNECTED"), "elapsed_ms") == 15000);
+
+    char buf[64];
+    snprintf(buf, sizeof(buf), "{\"match_id\":%d}", m->match_id);
+    send_req(A, handle_match_surrender, "MATCH_SURRENDER", buf);
+
+    /* A rớt lúc xếp tàu, B xếp xong sau: trận bắt đầu nhưng đồng hồ chưa chạy */
+    m = match_create(1, 2, 0, AI_MEDIUM);
+    place_valid(A, m->match_id);
+    match_on_disconnect(m, 1, timers_now_ms());
+    place_valid(B, m->match_id);
+    CHECK(m->phase == MATCH_PLAYING && m->paused && sa->state == PLAYER_DISCONNECTED_IN_GAME);
+    match_on_resume(m, 1, m->begin_ms + 20000);
+    CHECK(data_int(fake_last(A, "MATCH_SYNC"), "elapsed_ms") == 0);
+    CHECK(data_int(fake_last(A, "MATCH_SYNC"), "turn_remaining_ms") == 30000);
+    snprintf(buf, sizeof(buf), "{\"match_id\":%d}", m->match_id);
+    send_req(A, handle_match_surrender, "MATCH_SURRENDER", buf);
+}
+
 static void test_turn_timeout(match_t *m)
 {
     printf("Gioi han thoi gian luot (muc 19)\n");
@@ -487,6 +536,7 @@ int main(void)
         test_reconnect(m);
         test_turn_timeout(m);
     }
+    test_clock_sync();
     test_reconnect_timeout_and_surrender();
     test_ai_match();
     test_save_failure();

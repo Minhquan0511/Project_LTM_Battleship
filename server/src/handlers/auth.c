@@ -164,6 +164,7 @@ void handle_auth_resume(client_t *c, const char *type, int req_id, cJSON *data)
     if (s->client != NULL && s->client != c) {
         s->client->user_id = NO_USER;
         s->client->should_close = 1;
+        s->client->close_reason = "phien da chuyen sang ket noi moi";
     }
 
     /* Gắn socket mới và trả thông tin phiên */

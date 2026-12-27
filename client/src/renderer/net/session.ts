@@ -181,7 +181,10 @@ let navigateFn: (s: Screen) => void = () => {};
 export function setNavigator(fn: (s: Screen) => void) {
   navigateFn = fn;
 }
-const navigate = (s: Screen) => navigateFn(s);
+const navigate = (s: Screen) => {
+  set({ screen: s }); // cập nhật ngay: lời từ chối tự động có thể về trước khi React vẽ xong màn mới
+  navigateFn(s);
+};
 
 let toastTimer: number | undefined;
 export function showToast(text: string, kind: 'error' | 'info' = 'error') {
@@ -289,6 +292,7 @@ export function handleServerMessage(msg: WireMessage) {
           }
           if (missedEnd || get().screen === 'login') navigate('home2');
           refreshLobby();
+          if (get().screen === 'matchmaking') findMatch(); // nối lại mạng thì vào lại hàng chờ
         }
       } else {
         const lost = !!get().match && !get().match!.result;
@@ -309,10 +313,10 @@ export function handleServerMessage(msg: WireMessage) {
       break;
 
     case EVT.CHALLENGE_RECEIVED:
-      set((s) => ({
-        invites: [...s.invites, { kind: 'challenge', challenge_id: d.challenge_id, from_user_id: d.from_user_id, from_username: d.from_username, from_elo: d.from_elo, at: Date.now() }],
-      }));
-      notify('challenge', `${d.from_username} muốn thách đấu bạn!`);
+      receiveInvite(
+        { kind: 'challenge', challenge_id: d.challenge_id, from_user_id: d.from_user_id, from_username: d.from_username, from_elo: d.from_elo, at: Date.now() },
+        `${d.from_username} muốn thách đấu bạn!`,
+      );
       break;
 
     case EVT.CHALLENGE_CANCELLED: {
@@ -327,10 +331,10 @@ export function handleServerMessage(msg: WireMessage) {
     }
 
     case EVT.REMATCH_RECEIVED:
-      set((s) => ({
-        invites: [...s.invites, { kind: 'rematch', match_id: d.match_id, from_user_id: d.from_user_id, from_username: d.from_username, from_elo: d.from_elo ?? 0, at: Date.now() }],
-      }));
-      notify('challenge', `${d.from_username} muốn đấu lại!`);
+      receiveInvite(
+        { kind: 'rematch', match_id: d.match_id, from_user_id: d.from_user_id, from_username: d.from_username, from_elo: d.from_elo ?? 0, at: Date.now() },
+        `${d.from_username} muốn đấu lại!`,
+      );
       break;
 
     case EVT.REMATCH_CANCELLED: {
@@ -352,9 +356,9 @@ export function handleServerMessage(msg: WireMessage) {
         );
         if (get().screen === 'rematch-wait') leaveMatch('home2');
       } else if (inv && (d.reason === 'CANCELLED' || d.reason === 'OPPONENT_LEFT')) {
-        showToast(
+        notify(
+          'challenge',
           d.reason === 'CANCELLED' ? `${inv.from_username} đã hủy lời mời tái đấu.` : `${inv.from_username} đã rời sảnh, lời mời tái đấu bị hủy.`,
-          'info',
         );
       }
       break;
@@ -591,7 +595,14 @@ export function connectSession(): () => void {
   bridge.getStatus().then(onStatus);
   const offStatus = bridge.onStatus(onStatus);
   const offMessage = bridge.onMessage(handleServerMessage);
+  // Vừa tắt "Lời thách đấu đến": từ chối luôn các lời mời đang chờ
+  const offPrefs = usePrefs.subscribe((p) => {
+    if (p.challenge) return;
+    get().invites.forEach((inv) => void sendInviteAnswer(inv, false));
+    set({ invites: [] });
+  });
   return () => {
+    offPrefs();
     offStatus();
     offMessage();
   };
@@ -646,16 +657,16 @@ export async function challenge(player: LobbyPlayer) {
   navigate('challenge-sent');
 }
 
-/** Tìm trận nhanh: mời người đang rảnh có ELO gần mình nhất */
-export async function challengeNearest() {
-  await refreshLobby();
-  const { user, lobby } = get();
-  if (!user) return;
-  const gap = (p: LobbyPlayer) => Math.abs(p.elo - user.elo);
-  const [nearest] = lobby.filter((p) => p.user_id !== user.user_id && p.state === 'ONLINE').sort((a, b) => gap(a) - gap(b));
-  if (nearest) await challenge(nearest);
-  else showToast('Chưa có đối thủ nào đang rảnh. Thử lại sau hoặc đấu với AI nhé!', 'info');
+/** Vào hàng chờ; server ghép được hai người thì gửi MATCH_START */
+export async function findMatch() {
+  const res = await request(MSG.MATCH_FIND);
+  if (res.ok) return;
+  showToast(errorText(res.error.code, res.error.message));
+  if (get().screen === 'matchmaking') navigate('home2');
 }
+
+/** Rời hàng chờ; đã được ghép trận thì server bỏ qua */
+export const cancelFind = () => void request(MSG.MATCH_FIND_CANCEL);
 
 export async function cancelChallenge(to: Screen = 'players') {
   const out = get().outgoing;
@@ -664,11 +675,25 @@ export async function cancelChallenge(to: Screen = 'players') {
   navigate(to);
 }
 
-export async function answerInvite(inv: LiveInvite, accept: boolean) {
+function sendInviteAnswer(inv: LiveInvite, accept: boolean) {
   const type =
     inv.kind === 'rematch' ? (accept ? MSG.REMATCH_ACCEPT : MSG.REMATCH_DECLINE) : accept ? MSG.CHALLENGE_ACCEPT : MSG.CHALLENGE_DECLINE;
   const body = inv.kind === 'rematch' ? { match_id: inv.match_id } : { challenge_id: inv.challenge_id };
-  const res = await request(type, body);
+  return request(type, body);
+}
+
+/** Đã tắt "Lời thách đấu đến" trong Cài đặt thì tự động từ chối */
+function receiveInvite(inv: LiveInvite, text: string) {
+  if (!usePrefs.getState().challenge) {
+    void sendInviteAnswer(inv, false);
+    return;
+  }
+  set((s) => ({ invites: [...s.invites, inv] }));
+  showToast(text, 'info');
+}
+
+export async function answerInvite(inv: LiveInvite, accept: boolean) {
+  const res = await sendInviteAnswer(inv, accept);
   set((s) => ({ invites: s.invites.filter((i) => i !== inv) }));
   if (!res.ok) showToast(errorText(res.error.code, res.error.message));
   // Chấp nhận thành công -> server gửi MATCH_START, handleServerMessage tự chuyển màn

@@ -73,7 +73,6 @@ const REAL_SCREEN: Partial<Record<Screen, Screen>> = {
   'home2-after-win': 'home2',
   lobby: 'players',
   room: 'players',
-  matchmaking: 'players',
   leaderboard: 'global-ranking',
   profile: 'profile2',
   history: 'history2',

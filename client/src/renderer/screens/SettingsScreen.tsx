@@ -10,7 +10,7 @@ import './V2Common.css';
 const OPTIONS = [
   { id: 'sound', title: 'Hiệu ứng âm thanh', text: 'Âm thanh bắn trúng, bắn trượt và kết thúc trận.' },
   { id: 'music', title: 'Nhạc nền', text: 'Phát nhạc nhẹ trong lúc chiến đấu.' },
-  { id: 'challenge', title: 'Lời thách đấu đến', text: 'Hiện thông báo khi có người mời bạn so tài.' },
+  { id: 'challenge', title: 'Lời thách đấu đến', text: 'Hiện thông báo khi có người mời bạn so tài. Khi tắt, lời mời được tự động từ chối.' },
   { id: 'ready', title: 'Trận đấu sẵn sàng', text: 'Báo khi máy chủ xác nhận đối thủ đã sẵn sàng.' },
   { id: 'connection', title: 'Trạng thái kết nối', text: 'Báo khi mất kết nối hoặc khôi phục kết nối.' },
 ] as const;

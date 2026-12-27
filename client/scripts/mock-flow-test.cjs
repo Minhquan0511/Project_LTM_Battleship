@@ -245,6 +245,26 @@ async function main() {
   end = await b.waitEvent('MATCH_END');
   check('dau hang -> B thang, SURRENDER', end.data.winner_id === idB && end.data.reason === 'SURRENDER', end);
 
+  console.log('Tim tran ngau nhien');
+  await a2.request('MATCH_FIND');
+  r = await b.request('LOBBY_LIST');
+  check('A vao hang cho', r.data.players.find((p) => p.user_id === idA).state === 'IN_QUEUE', r);
+  r = await b.request('CHALLENGE_SEND', { to_user_id: idA });
+  check('khong moi duoc nguoi dang tim tran', r.error?.code === 'PLAYER_NOT_AVAILABLE', r);
+  await a2.request('MATCH_FIND_CANCEL');
+  await b.request('MATCH_FIND');
+  r = await a2.request('LOBBY_LIST');
+  check('A huy thi khong bi ghep', r.data.players.find((p) => p.user_id === idB).state === 'IN_QUEUE', r);
+  await a2.request('MATCH_FIND');
+  const fa = await a2.waitEvent('MATCH_START');
+  const fb = await b.waitEvent('MATCH_START');
+  check('ca hai cung tim -> vao chung tran', fa.data.match_id === fb.data.match_id && fa.data.opponent.user_id === idB, [fa, fb]);
+  r = await a2.request('MATCH_FIND_CANCEL');
+  check('huy sau khi da ghep -> van o trong tran', r.ok, r);
+  r = await a2.request('MATCH_SURRENDER', { match_id: fa.data.match_id });
+  check('tran ghep van con', r.ok, r);
+  await a2.waitEvent('MATCH_END', (d) => d.match_id === fa.data.match_id);
+
   console.log('Dau voi may');
   r = await a2.request('AI_MATCH_CREATE', { difficulty: 'EASY' });
   const ai = await a2.waitEvent('MATCH_START');

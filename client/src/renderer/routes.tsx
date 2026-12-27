@@ -134,7 +134,7 @@ export const ROUTES: Partial<Record<Screen, Route>> = {
   },
   players: { frame: 10, title: 'Người chơi trực tuyến', top: v1('lobby'), footer: 'v1', live: true, render: (c) => <PlayersScreen live={c.live} onNavigate={c.go} /> },
   challenges: { frame: 11, title: 'Trung tâm thách đấu', top: v1('lobby'), footer: 'v1', live: true, render: (c) => <ChallengesScreen live={c.live} onNavigate={c.go} /> },
-  matchmaking: { frame: 12, title: 'Đang tìm trận', top: v1('lobby'), footer: 'v1', render: (c) => <MatchmakingScreen onNavigate={c.go} /> },
+  matchmaking: { frame: 12, title: 'Đang tìm trận', top: v1('lobby'), footer: 'v1', live: true, render: (c) => <MatchmakingScreen live={c.live} onNavigate={c.go} /> },
   'ai-difficulty': { frame: 13, title: 'Chọn độ khó AI', top: v1('lobby'), footer: 'v1', live: true, render: (c) => <AiDifficultyScreen live={c.live} onNavigate={c.go} /> },
   profile: { frame: 14, title: 'Hồ sơ cá nhân', top: v1(null), footer: 'v1', render: (c) => <ProfileScreen onNavigate={c.go} /> },
   history: { frame: 15, title: 'Lịch sử trận đấu', top: v1(null), footer: 'v1', render: (c) => <HistoryScreen onNavigate={c.go} /> },

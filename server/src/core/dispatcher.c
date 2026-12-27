@@ -56,6 +56,8 @@ static const route_t g_routes[] = {
     { "CHALLENGE_CANCEL",    handle_challenge_cancel,    1 },
     { "CHALLENGE_ACCEPT",    handle_challenge_accept,    1 },
     { "CHALLENGE_DECLINE",   handle_challenge_decline,   1 },
+    { "MATCH_FIND",          handle_match_find,          1 },
+    { "MATCH_FIND_CANCEL",   handle_match_find_cancel,   1 },
     { "AI_MATCH_CREATE",     handle_ai_match_create,     1 },
     { "LEADERBOARD_GET",     handle_leaderboard_get,     1 },
 

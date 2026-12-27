@@ -21,6 +21,8 @@ void handle_challenge_send(client_t *c, const char *type, int req_id, cJSON *dat
 void handle_challenge_cancel(client_t *c, const char *type, int req_id, cJSON *data);
 void handle_challenge_accept(client_t *c, const char *type, int req_id, cJSON *data);
 void handle_challenge_decline(client_t *c, const char *type, int req_id, cJSON *data);
+void handle_match_find(client_t *c, const char *type, int req_id, cJSON *data);
+void handle_match_find_cancel(client_t *c, const char *type, int req_id, cJSON *data);
 void handle_ai_match_create(client_t *c, const char *type, int req_id, cJSON *data);
 void handle_leaderboard_get(client_t *c, const char *type, int req_id, cJSON *data);
 /* Huỷ mọi lời mời liên quan tới user, báo CHALLENGE_CANCELLED {reason} cho hai bên */

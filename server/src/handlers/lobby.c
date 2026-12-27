@@ -6,6 +6,8 @@
  * CHALLENGE_CANCEL {challenge_id}
  * CHALLENGE_ACCEPT {challenge_id} -> cả hai nhận MATCH_START {match_id, opponent}
  * CHALLENGE_DECLINE {challenge_id}
+ * MATCH_FIND {}: vào hàng chờ, có hai người cùng chờ thì ghép trận luôn
+ * MATCH_FIND_CANCEL {}: rời hàng chờ
  * AI_MATCH_CREATE {difficulty: "EASY"|"MEDIUM"|"HARD"}
  * LEADERBOARD_GET {limit}
  *
@@ -190,6 +192,34 @@ void handle_challenge_decline(client_t *c, const char *type, int req_id, cJSON *
     drop_ch(ch);
     reply_ok(c, type, req_id, NULL);
     send_cancelled(from, id, "DECLINED");
+    lobby_broadcast_update();
+}
+
+/* Hàng chờ là các phiên đang IN_QUEUE. Ghép ngay khi có người thứ hai
+ * nên lúc nào cũng chỉ có nhiều nhất một người chờ. */
+void handle_match_find(client_t *c, const char *type, int req_id, cJSON *data)
+{
+    (void)data;
+    session_t *me = session_find_by_client(c), *other = NULL;
+    if (!available(me)) { fail(c, type, req_id, "INVALID_STATE"); return; }
+    for (int i = 0; i < MAX_SESSIONS && !other; i++) {
+        session_t *s = session_at(i);
+        if (s && s->client && s->state == PLAYER_IN_QUEUE) other = s;
+    }
+    reply_ok(c, type, req_id, NULL);
+    lobby_leave(me->user_id, "BUSY"); /* đang tìm trận thì không giữ lời mời */
+    me->state = PLAYER_IN_QUEUE;
+    if (other) start_match(other->user_id, me->user_id, 0, AI_MEDIUM);
+    else lobby_broadcast_update();
+}
+
+void handle_match_find_cancel(client_t *c, const char *type, int req_id, cJSON *data)
+{
+    (void)data;
+    session_t *me = session_find_by_client(c);
+    reply_ok(c, type, req_id, NULL);
+    if (!me || me->state != PLAYER_IN_QUEUE) return; /* đã được ghép trận */
+    me->state = PLAYER_ONLINE;
     lobby_broadcast_update();
 }
 

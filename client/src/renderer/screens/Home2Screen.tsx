@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { icons } from '../assets';
 import { HeroShip } from '../components/HeroShip';
 import type { LobbyPlayer, ServerPlayerState } from '../net/protocol';
-import { challenge, challengeNearest, refreshLobby, useSession } from '../net/session';
+import { challenge, refreshLobby, useSession } from '../net/session';
 import type { Screen } from '../screenIds';
 import { at } from '../styles/at';
 import './Home2Screen.css';
@@ -32,7 +32,7 @@ export function availabilityOf(state: ServerPlayerState): Availability {
 }
 
 const MODES = [
-  { title: 'Tìm trận ngẫu nhiên', desc: 'Ghép đối thủ đang sẵn sàng từ máy chủ.', action: 'Tìm trận ngay  →', tone: '#ddf6f2', icon: icons.modeQuick, to: 'matchmaking' },
+  { title: 'Tìm trận ngẫu nhiên', desc: 'Ghép ngay với người cũng đang tìm trận.', action: 'Tìm trận ngay  →', tone: '#ddf6f2', icon: icons.modeQuick, to: 'matchmaking' },
   { title: 'Mời đối thủ', desc: 'Chọn một thuyền trưởng trong danh sách.', action: 'Chọn đối thủ  →', tone: '#fff3cf', icon: icons.modeFriends, to: 'players' },
   { title: 'Đấu với AI', desc: 'Luyện chiến thuật cùng đối thủ máy.', action: 'Bắt đầu đấu AI  →', tone: '#eae7ff', icon: icons.modeAi, to: 'ai-difficulty' },
 ] as const;
@@ -69,10 +69,6 @@ export function Home2Screen({ onNavigate, afterWin = false, live = false }: { on
   }, [afterWin, query, sortDesc, live, lobby, user]);
 
   const name = live && user ? user.username : 'Minh Anh';
-  const openMode = (to: Screen) => {
-    if (live && to === 'matchmaking') challengeNearest();
-    else onNavigate(to);
-  };
 
   return (
     <div className="canvas">
@@ -100,7 +96,7 @@ export function Home2Screen({ onNavigate, afterWin = false, live = false }: { on
           <p className="abs h2-text" style={at(18, 92)}>
             {m.desc}
           </p>
-          <button type="button" className="h2-btn" style={at(18, 140, 392, 44)} onClick={() => openMode(m.to)}>
+          <button type="button" className="h2-btn" style={at(18, 140, 392, 44)} onClick={() => onNavigate(m.to)}>
             {m.action}
           </button>
         </section>

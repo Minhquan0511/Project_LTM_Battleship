@@ -1,6 +1,6 @@
 import { icons } from '../assets';
 
-export type PlayerStatus = 'ready' | 'waiting' | 'playing' | 'placing';
+export type PlayerStatus = 'ready' | 'waiting' | 'finding' | 'playing' | 'placing';
 
 export interface OnlinePlayer {
   name: string;

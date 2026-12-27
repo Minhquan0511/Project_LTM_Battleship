@@ -694,6 +694,28 @@ const ROUTES = {
     },
   },
 
+  MATCH_FIND: {
+    fn(c, { req_id }) {
+      const me = c.session;
+      if (!['ONLINE', 'CHALLENGING'].includes(me.state)) return fail(c, 'MATCH_FIND', req_id, 'INVALID_STATE');
+      const other = [...sessions.values()].find((s) => s.conn && s.state === 'IN_QUEUE');
+      reply(c, 'MATCH_FIND', req_id);
+      cancelChallengesOf(me.user.id, 'BUSY');
+      setState(me, 'IN_QUEUE');
+      if (other) createMatch(other.user.id, me.user.id);
+      else broadcastLobby();
+    },
+  },
+
+  MATCH_FIND_CANCEL: {
+    fn(c, { req_id }) {
+      reply(c, 'MATCH_FIND_CANCEL', req_id);
+      if (c.session.state !== 'IN_QUEUE') return;
+      setState(c.session, 'ONLINE');
+      broadcastLobby();
+    },
+  },
+
   AI_MATCH_CREATE: {
     fn(c, { req_id, data }) {
       const level = String(data.difficulty ?? 'MEDIUM').toUpperCase();

@@ -42,11 +42,11 @@ Server C không có cổng WebSocket: chỉ app Electron nối được với se
 
 ```bash
 npm run test:net   # 15 bài: tách bản tin, JSON sai, type lạ... (chạy được với server C ngay bây giờ)
-npm run test:mock  # 36 bài: đăng kí -> thách đấu -> xếp tàu -> bắn -> lịch sử -> tái đấu -> mất kết nối -> AI
+npm run test:mock  # 43 bài: đăng kí -> thách đấu -> xếp tàu -> bắn -> lịch sử -> tái đấu -> mất kết nối -> AI
 ```
 
 Cả hai bài đều chạy với bất kì server nào ở `BATTLESHIP_HOST:BATTLESHIP_PORT`. Khi server C cài xong
-các handler, `npm run test:mock` đạt 36/36 nghĩa là server C đã khớp giao thức với giao diện.
+các handler, `npm run test:mock` đạt 43/43 nghĩa là server C đã khớp giao thức với giao diện.
 
 ## Hai chế độ hiển thị
 
@@ -87,7 +87,7 @@ scripts/
   framing.cjs         4 byte độ dài + JSON (cho các script kiểm thử)
   netc-test.cjs       kiểm thử bsnet: PING, cắt kết nối, AUTH_RESUME, rút dây
   mock-server.cjs     server giả lập đúng docs/protocol.md (+ bot kraken)
-  mock-flow-test.cjs  36 bài kiểm thử luồng chơi
+  mock-flow-test.cjs  43 bài kiểm thử luồng chơi
   net-smoke-test.cjs  15 bài kiểm thử tầng truyền dòng
 src/renderer/
   net/bridge.ts       chọn cầu nối: Electron hoặc WebSocket (dev)

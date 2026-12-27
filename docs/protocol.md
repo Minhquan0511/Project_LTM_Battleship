@@ -5,7 +5,7 @@
 >
 > `client/scripts/mock-server.cjs` là bản cài đặt mẫu chạy đúng tài liệu này (viết bằng Node).
 > Khi viết handler C, đọc hàm tương ứng trong file đó để xem luồng xử lí.
-> Kiểm tra server C bằng `npm run test:net` (15 bài, tầng truyền dòng) và `npm run test:mock` (36 bài, cả luồng chơi).
+> Kiểm tra server C bằng `npm run test:net` (15 bài, tầng truyền dòng) và `npm run test:mock` (43 bài, cả luồng chơi).
 
 ## 1. Tầng truyền dòng
 
@@ -66,6 +66,7 @@ Kết nối TCP, mỗi bản tin gồm:
 ```
 
 - Chỉ người ở trạng thái `ONLINE` mới nhận được lời thách đấu.
+- `MATCH_FIND`: `ONLINE` → `IN_QUEUE`, huỷ các lời mời đang có. Ghép được thì sang `PLACING_SHIPS`; `MATCH_FIND_CANCEL` thì về `ONLINE`.
 - Mất kết nối khi đang ở sảnh: huỷ lời mời ngay, nhưng giữ phiên thêm một lúc để `AUTH_RESUME` vẫn dùng được.
 - Mất kết nối giữa trận (`PLACING_SHIPS`, `IN_GAME`): giữ trận, dừng đồng hồ lượt và đồng hồ trận, báo `OPPONENT_DISCONNECTED` cho đối thủ. Quá `reconnect_wait_sec` thì người mất kết nối bị xử thua (`RECONNECT_TIMEOUT`).
 
@@ -109,6 +110,8 @@ Quy tắc tài khoản: tên 3–31 kí tự gồm chữ, số hoặc `_`; mật
 | `CHALLENGE_CANCEL` | `challenge_id` | `{}` | `CHALLENGE_NOT_FOUND` |
 | `CHALLENGE_ACCEPT` | `challenge_id` | `{}`, sau đó cả hai nhận `MATCH_START` | `CHALLENGE_NOT_FOUND`, `PLAYER_NOT_AVAILABLE` |
 | `CHALLENGE_DECLINE` | `challenge_id` | `{}` (người gửi nhận `CHALLENGE_CANCELLED` với `reason: "DECLINED"`) | `CHALLENGE_NOT_FOUND` |
+| `MATCH_FIND` | – | `{}`, vào hàng chờ (`IN_QUEUE`). Có hai người cùng chờ thì cả hai nhận `MATCH_START` ngay, không cần chấp nhận | `INVALID_STATE` |
+| `MATCH_FIND_CANCEL` | – | `{}`, rời hàng chờ. Đã được ghép trận thì bỏ qua | – |
 | `AI_MATCH_CREATE` | `difficulty: "EASY" \| "MEDIUM" \| "HARD"` | `{}`, sau đó là `MATCH_START` | `INVALID_STATE` |
 | `LEADERBOARD_GET` | `limit` | `{players: [{rank, user_id, username, elo, wins, losses}], me: {...cùng dạng}}` | – |
 

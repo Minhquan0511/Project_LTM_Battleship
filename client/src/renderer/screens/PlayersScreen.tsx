@@ -3,7 +3,7 @@ import { Button } from '../components/Button';
 import { icons } from '../assets';
 import { fmt, ONLINE_PLAYERS, ONLINE_TOTAL, type OnlinePlayer, type PlayerStatus } from '../data/players';
 import type { LobbyPlayer, ServerPlayerState } from '../net/protocol';
-import { challenge, challengeNearest, refreshLobby, useSession } from '../net/session';
+import { challenge, refreshLobby, useSession } from '../net/session';
 import type { Screen } from '../screenIds';
 import { at } from '../styles/at';
 import './PlayersScreen.css';
@@ -11,12 +11,13 @@ import './PlayersScreen.css';
 const STATUS: Record<PlayerStatus, { label: string; sub: string }> = {
   ready: { label: 'Sẵn sàng', sub: 'Có thể nhận thách đấu' },
   waiting: { label: 'Đang mời', sub: 'Đang chờ đối thủ trả lời' },
+  finding: { label: 'Đang tìm trận', sub: 'Đang chờ ghép ngẫu nhiên' },
   playing: { label: 'Đang đấu', sub: 'Đang bận trong trận' },
   placing: { label: 'Đang xếp tàu', sub: 'Đang bận trong trận' },
 };
 
 const statusOf = (state: ServerPlayerState): PlayerStatus =>
-  state === 'ONLINE' ? 'ready' : state === 'CHALLENGING' || state === 'IN_QUEUE' ? 'waiting' : state === 'PLACING_SHIPS' ? 'placing' : 'playing';
+  state === 'ONLINE' ? 'ready' : state === 'CHALLENGING' ? 'waiting' : state === 'IN_QUEUE' ? 'finding' : state === 'PLACING_SHIPS' ? 'placing' : 'playing';
 
 /** Màu huy hiệu và biểu tượng xoay vòng cho người chơi thật */
 const BADGES = [
@@ -60,7 +61,6 @@ export function PlayersScreen({ onNavigate, live = false }: { onNavigate: (s: Sc
   );
   const total = live ? source.length : ONLINE_TOTAL;
   const pickChallenge = (p: (typeof source)[number]) => (p.raw ? challenge(p.raw) : onNavigate('challenge-sent'));
-  const random = () => (live ? challengeNearest() : onNavigate('matchmaking'));
 
   return (
     <div className="canvas">
@@ -165,11 +165,11 @@ export function PlayersScreen({ onNavigate, live = false }: { onNavigate: (s: Sc
           Để biển chọn đối thủ
         </h2>
         <p className="abs players-random__text" style={at(22, 77)}>
-          Ưu tiên người chơi có ELO gần bạn.
+          Ghép với người cũng đang tìm trận.
           <br />
           Có thể hủy trước khi ghép thành công.
         </p>
-        <Button variant="primary" width={304} height={44} radius={12} fontSize={14} style={at(22, 147)} onClick={random}>
+        <Button variant="primary" width={304} height={44} radius={12} fontSize={14} style={at(22, 147)} onClick={() => onNavigate('matchmaking')}>
           {'Tìm trận ngẫu nhiên  →'}
         </Button>
       </aside>

@@ -15,11 +15,13 @@
 
 static session_t sessions[MAX_SESSIONS]; /* user_id == 0: ô trống */
 
+/* Phiên ở ô thứ i, NULL nếu ô trống. Dùng để duyệt qua mọi phiên */
 session_t *session_at(int i)
 {
     return sessions[i].user_id ? &sessions[i] : NULL;
 }
 
+/* Tên trạng thái dạng chuỗi để gửi cho client */
 const char *session_state_name(player_state_t s)
 {
     switch (s) {
@@ -34,12 +36,15 @@ const char *session_state_name(player_state_t s)
     return "?";
 }
 
+/* Tạo phiên khi đăng nhập thành công, trạng thái ban đầu là ONLINE.
+ * Trả NULL nếu user hoặc kết nối này đã có phiên, hoặc hết ô trống */
 session_t *session_create(int user_id, const char *username, int elo, client_t *c)
 {
     if (session_find_by_user(user_id) || session_find_by_client(c)) return NULL;
     for (int i = 0; i < MAX_SESSIONS; i++) {
         session_t *s = &sessions[i];
         if (s->user_id) continue;
+        /* session_id ngẫu nhiên để người khác không đoán được */
         if (crypto_random_hex(s->session_id, 16) != 0) return NULL;
         s->user_id = user_id;
         snprintf(s->username, sizeof(s->username), "%s", username);
@@ -53,6 +58,7 @@ session_t *session_create(int user_id, const char *username, int elo, client_t *
     return NULL;
 }
 
+/* Tìm phiên theo tài khoản, NULL nếu người đó chưa có phiên */
 session_t *session_find_by_user(int user_id)
 {
     for (int i = 0; i < MAX_SESSIONS; i++)
@@ -60,6 +66,7 @@ session_t *session_find_by_user(int user_id)
     return NULL;
 }
 
+/* Tìm phiên theo session_id, dùng khi client gửi AUTH_RESUME */
 session_t *session_find_by_id(const char *session_id)
 {
     for (int i = 0; i < MAX_SESSIONS; i++)
@@ -67,6 +74,7 @@ session_t *session_find_by_id(const char *session_id)
     return NULL;
 }
 
+/* Tìm phiên đang gắn với kết nối c, NULL nếu chưa đăng nhập */
 session_t *session_find_by_client(const client_t *c)
 {
     for (int i = 0; i < MAX_SESSIONS; i++)
@@ -74,6 +82,7 @@ session_t *session_find_by_client(const client_t *c)
     return NULL;
 }
 
+/* Xoá phiên và trả lại ô trống. Kết nối (nếu còn) trở về trạng thái chưa đăng nhập */
 void session_destroy(session_t *s)
 {
     if (!s) return;
@@ -81,6 +90,7 @@ void session_destroy(session_t *s)
     memset(s, 0, sizeof(*s));
 }
 
+/* Gọi khi mất kết nối, đăng xuất, hoặc đăng nhập tài khoản khác trên cùng kết nối */
 void session_on_disconnect(client_t *c)
 {
     session_t *s = session_find_by_client(c);
@@ -88,6 +98,7 @@ void session_on_disconnect(client_t *c)
         return; /* chưa đăng nhập, không cần làm gì */
     }
 
+    /* Phiên không còn gắn với kết nối nào */
     s->client = NULL;
 
     /* Mất kết nối giữa trận: giữ phiên và trận, chờ người chơi kết nối lại.
@@ -100,6 +111,7 @@ void session_on_disconnect(client_t *c)
         }
     }
 
+    /* Không ở trong trận: huỷ lời mời, xoá phiên và báo cho mọi người ở sảnh */
     lobby_leave(s->user_id, "LEFT");
     match_on_leave(s->user_id);
     session_destroy(s);

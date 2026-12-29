@@ -34,6 +34,7 @@
 /* Cờ dừng server, được đặt bởi signal handler (Ctrl+C) */
 static volatile sig_atomic_t g_running = 1;
 
+/* Chạy khi bấm Ctrl+C hoặc bị kill: chỉ đổi cờ, vòng lặp trong main sẽ tự dừng */
 static void on_signal_stop(int sig)
 {
     (void)sig;
@@ -53,6 +54,7 @@ static int create_listen_socket(int port, int backlog)
     int opt = 1;
     setsockopt(listen_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
 
+    /* INADDR_ANY: nhận kết nối tới mọi địa chỉ IP của máy */
     struct sockaddr_in server_addr;
     memset(&server_addr, 0, sizeof(server_addr));
     server_addr.sin_family = AF_INET;
@@ -132,6 +134,7 @@ static void handle_readable(client_t *c)
 
 int main(int argc, char **argv)
 {
+    /* Đọc cấu hình, không có file thì dùng giá trị mặc định */
     const char *config_path = (argc > 1) ? argv[1] : "server.conf";
     if (config_load(config_path, &g_config) != 0) {
         fprintf(stderr, "Khong doc duoc %s, dung cau hinh mac dinh\n", config_path);
@@ -162,6 +165,8 @@ int main(int argc, char **argv)
     log_write(LOG_INFO, -1, -1, NULL, "server dang lang nghe tren cong %d", g_config.port);
 
     while (g_running) {
+        /* read_fds: các socket chờ đọc, write_fds: các socket chờ ghi.
+         * select() ghi đè hai tập này nên mỗi vòng phải tạo lại từ đầu */
         fd_set read_fds, write_fds;
         FD_ZERO(&read_fds);
         FD_ZERO(&write_fds);
@@ -185,11 +190,13 @@ int main(int argc, char **argv)
             }
         }
 
+        /* Không có dữ liệu thì select() vẫn thức dậy đúng lúc hạn gần nhất tới */
         int timeout_ms = timers_next_timeout_ms();
         struct timeval tv;
         tv.tv_sec = timeout_ms / 1000;
         tv.tv_usec = (timeout_ms % 1000) * 1000;
 
+        /* Ngủ tới khi có socket đọc / ghi được hoặc hết timeout */
         int ready = select(max_fd + 1, &read_fds, &write_fds, NULL, &tv);
         if (ready < 0) {
             if (errno == EINTR) {
@@ -219,6 +226,7 @@ int main(int argc, char **argv)
                     continue;
                 }
             }
+            /* Gửi luôn phản hồi vừa tạo, không đợi tới vòng sau */
             if (FD_ISSET(fd, &write_fds) || c->out_len > 0) {
                 if (conn_flush(c) != 0) {
                     drop_client(c, "loi send");
@@ -235,6 +243,7 @@ int main(int argc, char **argv)
         timers_tick(timers_now_ms());
     }
 
+    /* Ra khỏi vòng lặp: dọn dẹp rồi thoát */
     log_write(LOG_INFO, -1, -1, NULL, "server dang tat");
     conn_close_all();
     close(listen_fd);

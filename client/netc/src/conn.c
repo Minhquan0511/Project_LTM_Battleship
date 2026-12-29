@@ -15,6 +15,7 @@
 
 #include "conn.h"
 
+/* Đưa kết nối về trạng thái ban đầu, gọi một lần khi chương trình bắt đầu */
 void conn_init(conn_t *c)
 {
     c->fd = -1;
@@ -25,6 +26,7 @@ void conn_init(conn_t *c)
     c->out_cap = 0;
 }
 
+/* Đặt socket ở chế độ không chặn. Trả -1 nếu lỗi */
 static int set_nonblocking(int fd)
 {
     int flags = fcntl(fd, F_GETFL, 0);
@@ -32,6 +34,7 @@ static int set_nonblocking(int fd)
     return fcntl(fd, F_SETFL, flags | O_NONBLOCK);
 }
 
+/* Bắt đầu kết nối tới server. Trả 0 nếu đang kết nối hoặc đã xong, -1 nếu lỗi */
 int conn_start(conn_t *c, const char *host, const char *port)
 {
     conn_close(c);
@@ -77,6 +80,7 @@ int conn_start(conn_t *c, const char *host, const char *port)
     return -1;
 }
 
+/* Gọi khi select() báo socket ghi được. Trả 0 nếu đã kết nối xong, -1 nếu thất bại */
 int conn_finish_connect(conn_t *c)
 {
     /* Socket "ghi được" nghĩa là bắt tay đã xong - thành công hay thất bại thì xem SO_ERROR */
@@ -90,6 +94,7 @@ int conn_finish_connect(conn_t *c)
     return 0;
 }
 
+/* Thêm một bản tin vào bộ đệm ghi. Trả -1 nếu bản tin quá lớn hoặc bộ đệm đầy */
 int conn_queue(conn_t *c, const char *payload, size_t len)
 {
     if (len == 0 || len > MAX_PAYLOAD_SIZE) {
@@ -123,6 +128,7 @@ int conn_queue(conn_t *c, const char *payload, size_t len)
     return 0;
 }
 
+/* Gửi dữ liệu trong bộ đệm ghi. Trả 0 nếu ổn (có thể chưa gửi hết), -1 nếu lỗi */
 int conn_flush(conn_t *c)
 {
     while (c->out_len > 0) {
@@ -141,6 +147,8 @@ int conn_flush(conn_t *c)
     return 0;
 }
 
+/* Đọc dữ liệu từ server, nối vào cuối in_buf. Trả về số byte đọc được,
+ * hoặc READ_CLOSED, READ_ERROR, READ_AGAIN (chưa có dữ liệu) */
 int conn_read(conn_t *c)
 {
     size_t space = IN_BUF_SIZE - c->in_len;
@@ -162,6 +170,8 @@ int conn_read(conn_t *c)
     return READ_ERROR;
 }
 
+/* Lấy một bản tin hoàn chỉnh từ in_buf, chép vào out.
+ * Trả về FRAME_OK, FRAME_NEED_MORE (chưa đủ dữ liệu) hoặc FRAME_ERROR (độ dài sai) */
 int conn_extract(conn_t *c, char *out, size_t *out_len)
 {
     /* Chưa đủ 4 byte header */
@@ -192,6 +202,7 @@ int conn_extract(conn_t *c, char *out, size_t *out_len)
     return FRAME_OK;
 }
 
+/* Đóng socket và xoá dữ liệu trong bộ đệm, sau đó có thể gọi conn_start lại */
 void conn_close(conn_t *c)
 {
     if (c->fd >= 0) {

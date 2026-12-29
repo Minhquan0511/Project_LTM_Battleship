@@ -8,8 +8,10 @@
 
 #include "log.h"
 
+/* File log đang mở, NULL thì ghi ra stderr */
 static FILE *g_log_file = NULL;
 
+/* Tên mức log để in ra */
 static const char *level_name(log_level_t level)
 {
     switch (level) {
@@ -20,6 +22,7 @@ static const char *level_name(log_level_t level)
     return "?";
 }
 
+/* Mở file log để ghi nối tiếp, gọi một lần khi server khởi động */
 void log_init(const char *path)
 {
     g_log_file = fopen(path, "a");
@@ -29,6 +32,7 @@ void log_init(const char *path)
         fprintf(stderr, "Log ghi vao file %s\n", path);
 }
 
+/* Đóng file log khi tắt server */
 void log_close(void)
 {
     if (g_log_file != NULL) {
@@ -47,11 +51,14 @@ static void append(char *buf, size_t size, const char *fmt, ...)
     va_end(args);
 }
 
+/* 1 nếu là trường không được ghi ra log: mật khẩu và session_id */
 static int is_secret(const char *key)
 {
     return strstr(key, "password") != NULL || strcmp(key, "session_id") == 0;
 }
 
+/* Ghi các trường của obj dạng "tên=giá trị", trường bí mật thì ghi ***.
+ * Mảng chỉ ghi số phần tử, object con thì gọi lại chính hàm này */
 static void append_fields(const cJSON *obj, char *buf, size_t size)
 {
     const cJSON *v;
@@ -70,6 +77,7 @@ static void append_fields(const cJSON *obj, char *buf, size_t size)
     }
 }
 
+/* Tóm tắt phần data của bản tin vào buf để ghi log, trả về chuỗi để in */
 const char *log_json(const cJSON *data, char *buf, size_t size)
 {
     buf[0] = '\0';
@@ -77,6 +85,8 @@ const char *log_json(const cJSON *data, char *buf, size_t size)
     return buf[0] != '\0' ? buf : "(khong co du lieu)";
 }
 
+/* Ghi một dòng log: thời gian | mức | kết nối | user | loại bản tin | nội dung.
+ * conn_id, user_id < 0 thì in "-". Các tham số sau dùng giống printf */
 void log_write(log_level_t level, int conn_id, int user_id,
                const char *msg_type, const char *fmt, ...)
 {
@@ -91,6 +101,7 @@ void log_write(log_level_t level, int conn_id, int user_id,
     fputs(" | user=", out);
     if (user_id >= 0) fprintf(out, "%d", user_id); else fputc('-', out);
 
+    /* Ghép type và nội dung vào text, dài quá thì bị cắt bớt */
     char text[640];
     snprintf(text, sizeof(text), " | type=%.40s | ", msg_type != NULL ? msg_type : "-");
     size_t len = strlen(text);
@@ -104,5 +115,6 @@ void log_write(log_level_t level, int conn_id, int user_id,
         if ((unsigned char)*p < ' ' || *p == 127) *p = ' ';
     }
     fprintf(out, "%s\n", text);
+    /* Ghi xuống file ngay để xem được log khi server đang chạy */
     fflush(out);
 }

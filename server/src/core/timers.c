@@ -15,6 +15,8 @@
 /* select() thức dậy ít nhất mỗi giây một lần */
 #define MAX_SELECT_WAIT_MS 1000
 
+/* Thời gian hiện tại (mili giây). CLOCK_MONOTONIC chỉ đi tới, không bị
+ * ảnh hưởng khi chỉnh giờ máy, nên dùng để tính các hạn chót */
 long long timers_now_ms(void)
 {
     struct timespec ts;
@@ -22,6 +24,7 @@ long long timers_now_ms(void)
     return (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
 
+/* select() được ngủ tối đa bao lâu (mili giây). main.c gọi trước mỗi lần select() */
 int timers_next_timeout_ms(void)
 {
     /* Hạn gần nhất của mọi trận: hết lượt, máy bắn, hết thời gian chờ kết nối lại */
@@ -32,6 +35,7 @@ int timers_next_timeout_ms(void)
 
     long long wait = next - timers_now_ms();
     if (wait < 0) wait = 0;                            /* đã quá hạn: xử lí ngay */
+    /* Hạn còn xa thì vẫn thức dậy mỗi giây để kiểm tra client im lặng */
     if (wait > MAX_SELECT_WAIT_MS) wait = MAX_SELECT_WAIT_MS;
     return (int)wait;
 }
@@ -48,6 +52,7 @@ static void check_ping_timeout(client_t *c, void *arg)
     }
 }
 
+/* Xử lí mọi hạn đã tới. main.c gọi sau mỗi lần select() thức dậy */
 void timers_tick(long long now_ms)
 {
     /* Client im lặng quá lâu thì coi như mất kết nối (ping_timeout_sec = 0 là tắt) */

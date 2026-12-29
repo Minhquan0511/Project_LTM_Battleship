@@ -7,6 +7,9 @@
 #include <openssl/evp.h>
 #include <openssl/rand.h>
 
+/* Sinh n_bytes byte ngẫu nhiên, ghi ra dạng chuỗi hex (dài gấp đôi).
+ * Dùng cho salt và session_id. Trả 0 nếu ổn, -1 nếu lỗi.
+ * Dùng RAND_bytes vì kết quả của rand() có thể đoán được */
 int crypto_random_hex(char *out, int n_bytes)
 {
     unsigned char bytes[32];
@@ -15,10 +18,14 @@ int crypto_random_hex(char *out, int n_bytes)
     return 0;
 }
 
+/* Băm mật khẩu cùng với salt, kết quả là chuỗi hex 64 kí tự.
+ * Từ mã băm không tính ngược lại được mật khẩu. Trả 0 nếu ổn, -1 nếu lỗi */
 int crypto_hash_password(const char *password, const char *salt_hex,
                          char *out_hex, int out_size)
 {
     unsigned char hash[32];
+    /* Lặp SHA-256 100000 lần để việc dò thử từng mật khẩu rất chậm.
+     * Salt khác nhau nên hai người cùng mật khẩu vẫn có mã băm khác nhau */
     if (out_size < 65 || PKCS5_PBKDF2_HMAC(password, -1,
         (const unsigned char *)salt_hex, (int)strlen(salt_hex),
         100000, EVP_sha256(), sizeof(hash), hash) != 1) return -1;

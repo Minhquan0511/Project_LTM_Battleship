@@ -8,6 +8,8 @@
 
 #include "framing.h"
 
+/* Lấy một bản tin hoàn chỉnh ra khỏi in_buf, chép vào out.
+ * Trả về: FRAME_OK lấy được, FRAME_NEED_MORE chưa đủ dữ liệu, FRAME_ERROR độ dài sai */
 int framing_extract(client_t *c, char *out, size_t *out_len)
 {
     /* Chưa đủ 4 byte header */
@@ -20,6 +22,7 @@ int framing_extract(client_t *c, char *out, size_t *out_len)
     memcpy(&net_len, c->in_buf, FRAME_HEADER_SIZE);
     uint32_t payload_len = ntohl(net_len);
 
+    /* Độ dài vô lí: không biết bản tin sau bắt đầu ở đâu nên phải ngắt kết nối */
     if (payload_len == 0 || payload_len > MAX_PAYLOAD_SIZE) {
         return FRAME_ERROR;
     }
@@ -30,6 +33,7 @@ int framing_extract(client_t *c, char *out, size_t *out_len)
         return FRAME_NEED_MORE;
     }
 
+    /* Chép phần JSON ra, thêm '\0' để dùng như chuỗi C */
     memcpy(out, c->in_buf + FRAME_HEADER_SIZE, payload_len);
     out[payload_len] = '\0';
     *out_len = payload_len;
@@ -40,6 +44,8 @@ int framing_extract(client_t *c, char *out, size_t *out_len)
     return FRAME_OK;
 }
 
+/* Thêm 4 byte độ dài + JSON vào cuối out_buf, conn_flush sẽ gửi sau.
+ * Trả 0 nếu ổn, -1 nếu bản tin quá lớn hoặc bộ đệm đầy */
 int framing_queue(client_t *c, const char *payload, size_t len)
 {
     if (len == 0 || len > MAX_PAYLOAD_SIZE) {
@@ -65,6 +71,7 @@ int framing_queue(client_t *c, const char *payload, size_t len)
         c->out_cap = new_cap;
     }
 
+    /* htonl đổi độ dài sang big-endian để máy nào đọc cũng ra cùng một số */
     uint32_t net_len = htonl((uint32_t)len);
     memcpy(c->out_buf + c->out_len, &net_len, FRAME_HEADER_SIZE);
     memcpy(c->out_buf + c->out_len + FRAME_HEADER_SIZE, payload, len);

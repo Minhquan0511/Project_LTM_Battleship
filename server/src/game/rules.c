@@ -16,6 +16,8 @@ static void mark_ship_sunk(board_t *b, int ship_index)
     }
 }
 
+/* Bắn vào ô (row, col) của bàn b và cập nhật bàn cờ. Trả về trượt, trúng, chìm
+ * hoặc lỗi. Nếu có tàu chìm thì *sunk_ship_index là chỉ số của tàu đó */
 fire_result_t rules_fire(board_t *b, int row, int col, int *sunk_ship_index)
 {
     if (sunk_ship_index != NULL) {
@@ -42,6 +44,7 @@ fire_result_t rules_fire(board_t *b, int row, int col, int *sunk_ship_index)
     s->hits++;
     b->shots[row][col] = SHOT_HIT;
 
+    /* Còn ô chưa trúng thì tàu chưa chìm */
     if (s->hits < s->length) {
         return FIRE_HIT;
     }
@@ -55,11 +58,13 @@ fire_result_t rules_fire(board_t *b, int row, int col, int *sunk_ship_index)
     return FIRE_SUNK;
 }
 
+/* 1 nếu mọi tàu trên bàn đã chìm, tức là chủ bàn này thua */
 int rules_all_sunk(const board_t *b)
 {
     return b->ships_left == 0;
 }
 
+/* Đổi kết quả bắn thành chuỗi để gửi cho client và lưu database */
 const char *rules_fire_result_code(fire_result_t r)
 {
     switch (r) {

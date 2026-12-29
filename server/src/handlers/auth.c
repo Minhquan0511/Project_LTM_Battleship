@@ -24,30 +24,37 @@
 #include <string.h>
 #include <openssl/crypto.h>
 
+/* Đọc một chuỗi trong data, thiếu hoặc sai kiểu thì trả chuỗi rỗng */
 static const char *field(cJSON *data, const char *name)
 {
     const cJSON *v = cJSON_GetObjectItemCaseSensitive(data, name);
     return cJSON_IsString(v) ? v->valuestring : "";
 }
 
+/* Trả lỗi cho client, dùng luôn mã lỗi làm nội dung */
 static void auth_error(client_t *c, const char *type, int id, const char *code)
 {
     reply_error(c, type, id, code, code);
 }
 
+/* Đăng kí tài khoản mới. Đăng kí xong client phải gửi AUTH_LOGIN để vào sảnh */
 void handle_auth_register(client_t *c, const char *type, int req_id, cJSON *data)
 {
     const char *name = field(data, "username"), *pass = field(data, "password");
+    /* Tên dài 3-31 kí tự, chỉ gồm chữ, số và dấu _ (strspn đếm số kí tự hợp lệ
+     * ở đầu chuỗi). Mật khẩu dài 6-128 kí tự và phải nhập lại giống nhau */
     if (strlen(name) < 3 || strlen(name) > 31 ||
         strspn(name, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") != strlen(name) ||
         strlen(pass) < 6 || strlen(pass) > 128 || strcmp(pass, field(data, "confirm_password"))) {
         auth_error(c, type, req_id, "INVALID_ACCOUNT_DATA"); return;
     }
     user_record_t user;
+    /* found: 0 = tên đã có người dùng, 1 = chưa có, -1 = lỗi database */
     int found = user_repo_find_by_username(name, &user);
     if (found != 1) {
         auth_error(c, type, req_id, found == 0 ? "USERNAME_EXISTS" : "INTERNAL_ERROR"); return;
     }
+    /* Không lưu mật khẩu, chỉ lưu salt ngẫu nhiên và mã băm của mật khẩu + salt */
     char salt[33], hash[65];
     if (crypto_random_hex(salt, 16) || crypto_hash_password(pass, salt, hash, sizeof(hash))) {
         auth_error(c, type, req_id, "INTERNAL_ERROR"); return;
@@ -94,6 +101,8 @@ static void resume_session(client_t *c, session_t *s, const char *type, int req_
     }
 }
 
+/* Đăng nhập. Tài khoản chưa có phiên thì tạo phiên mới, đã có phiên thì
+ * thiết bị này nhận luôn phiên đó */
 void handle_auth_login(client_t *c, const char *type, int req_id, cJSON *data)
 {
     const char *name = field(data, "username"), *pass = field(data, "password");
@@ -104,6 +113,9 @@ void handle_auth_login(client_t *c, const char *type, int req_id, cJSON *data)
     }
     int found = user_repo_find_by_username(name, &user);
     if (found < 0) { auth_error(c, type, req_id, "INTERNAL_ERROR"); return; }
+    /* Băm mật khẩu vừa nhập với salt đã lưu rồi so với mã băm trong database.
+     * Sai tên hay sai mật khẩu đều trả cùng một lỗi để người lạ không dò được tên.
+     * CRYPTO_memcmp luôn so hết chuỗi nên không lộ thông tin qua thời gian chạy */
     if (found || crypto_hash_password(pass, user.salt, hash, sizeof(hash)) ||
         strlen(user.password_hash) != 64 || CRYPTO_memcmp(hash, user.password_hash, 64)) {
         auth_error(c, type, req_id, "INVALID_CREDENTIALS"); return;
@@ -119,6 +131,7 @@ void handle_auth_login(client_t *c, const char *type, int req_id, cJSON *data)
         if (crypto_random_hex(old->session_id, SESSION_ID_LEN / 2)) {
             auth_error(c, type, req_id, "INTERNAL_ERROR"); return;
         }
+        /* Báo cho thiết bị cũ là tài khoản vừa đăng nhập ở nơi khác */
         if (old->client != NULL && old->client != c) {
             reply_event(old->client, "SESSION_KICKED", NULL);
             old->client->user_id = NO_USER;
@@ -126,6 +139,7 @@ void handle_auth_login(client_t *c, const char *type, int req_id, cJSON *data)
         resume_session(c, old, type, req_id, 1);
         return;
     }
+    /* Chưa có phiên nào: tạo phiên mới và trả session_id cho client nhớ */
     session_t *s = session_create(user.user_id, user.username, user.elo, c);
     if (!s) { auth_error(c, type, req_id, "INTERNAL_ERROR"); return; }
     cJSON *out = cJSON_CreateObject();
@@ -137,6 +151,7 @@ void handle_auth_login(client_t *c, const char *type, int req_id, cJSON *data)
     lobby_broadcast_update();
 }
 
+/* Đăng xuất: tách tài khoản khỏi kết nối, còn socket vẫn mở để đăng nhập lại */
 void handle_auth_logout(client_t *c, const char *type, int req_id, cJSON *data)
 {
     (void)data;
@@ -171,6 +186,7 @@ void handle_auth_resume(client_t *c, const char *type, int req_id, cJSON *data)
     resume_session(c, s, type, req_id, 0);
 }
 
+/* Trả thông tin của chính mình: hạng, tên, ELO, số trận thắng / thua */
 void handle_account_get_profile(client_t *c, const char *type, int req_id, cJSON *data)
 {
     (void)data;

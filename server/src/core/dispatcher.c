@@ -30,14 +30,14 @@ static void handle_echo(client_t *c, const char *type, int req_id, cJSON *data)
     reply_ok(c, type, req_id, cJSON_Duplicate(data, 1));
 }
 
-/* Bảng "type" -> handler */
-
+/* Một dòng trong bảng: bản tin có type này thì gọi hàm fn */
 typedef struct {
     const char *type;
     handler_fn fn;
     int need_login; /* 1 = phải đăng nhập mới được gửi */
 } route_t;
 
+/* Bảng các loại bản tin server nhận được, dòng NULL đánh dấu hết bảng */
 static const route_t g_routes[] = {
     /* Hệ thống */
     { "PING",                handle_ping,                0 },
@@ -75,6 +75,7 @@ static const route_t g_routes[] = {
     { NULL, NULL, 0 }
 };
 
+/* Tìm dòng ứng với type, NULL nếu server không có loại bản tin này */
 static const route_t *find_route(const char *type)
 {
     for (int i = 0; g_routes[i].type != NULL; i++) {
@@ -85,6 +86,8 @@ static const route_t *find_route(const char *type)
     return NULL;
 }
 
+/* Xử lí một bản tin: đọc JSON, kiểm tra type và đăng nhập, rồi gọi handler.
+ * main.c gọi hàm này với mỗi bản tin tách được từ dữ liệu client gửi lên */
 void dispatcher_handle(client_t *c, const char *json, size_t len)
 {
     const char *end = NULL;
@@ -105,6 +108,7 @@ void dispatcher_handle(client_t *c, const char *json, size_t len)
         req_id = req_item->valueint;
     }
 
+    /* Bản tin nào cũng phải có type là chuỗi khác rỗng */
     cJSON *type_item = cJSON_GetObjectItemCaseSensitive(msg, "type");
     if (!cJSON_IsString(type_item) || type_item->valuestring[0] == '\0') {
         reply_error(c, "ERROR", req_id, "MISSING_TYPE", "Thieu truong type");
@@ -113,6 +117,7 @@ void dispatcher_handle(client_t *c, const char *json, size_t len)
     }
     const char *type = type_item->valuestring;
 
+    /* Ghi log bản tin nhận được, bỏ qua PING vì quá nhiều */
     if (strcmp(type, "PING") != 0) {
         char text[400];
         log_write(LOG_INFO, c->conn_id, c->user_id, type, "NHAN req_id=%d %zuB: %s", req_id, len,
@@ -126,6 +131,7 @@ void dispatcher_handle(client_t *c, const char *json, size_t len)
         return;
     }
 
+    /* Chặn người chưa đăng nhập dùng các chức năng cần tài khoản */
     if (route->need_login && c->user_id == NO_USER) {
         reply_error(c, type, req_id, "NOT_LOGGED_IN", "Can dang nhap truoc");
         cJSON_Delete(msg);
@@ -139,6 +145,7 @@ void dispatcher_handle(client_t *c, const char *json, size_t len)
         data = cJSON_AddObjectToObject(msg, "data");
     }
 
+    /* Gọi handler. Handler chỉ đọc data, xong thì msg được giải phóng ở đây */
     route->fn(c, type, req_id, data);
     cJSON_Delete(msg);
 }

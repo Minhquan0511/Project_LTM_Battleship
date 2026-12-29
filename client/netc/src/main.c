@@ -25,6 +25,8 @@
 #include "cJSON.h"
 #include "conn.h"
 
+/* Các khoảng thời gian (mili giây): gửi PING mỗi 5 giây, 15 giây không nhận được gì
+ * thì coi như mất kết nối, chờ kết nối tối đa 5 giây, thử lại sau 1 tới 10 giây */
 #define PING_INTERVAL_MS 5000
 #define DEAD_AFTER_MS 15000
 #define CONNECT_TIMEOUT_MS 5000
@@ -37,11 +39,14 @@
 /* Một dòng từ stdin = một bản tin JSON, dài tối đa MAX_PAYLOAD_SIZE */
 #define LINE_BUF_SIZE (MAX_PAYLOAD_SIZE + 2)
 
+/* Địa chỉ server, có thể đổi bằng tham số dòng lệnh */
 static const char *g_host = "127.0.0.1";
 static const char *g_port = "5500";
 
 static conn_t g_conn;
 
+/* Các mốc thời gian (mili giây) theo now_ms().
+ * g_reconnect_delay_ms: lần sau phải chờ bao lâu mới thử kết nối lại */
 static long long g_reconnect_delay_ms = RECONNECT_MIN_MS;
 static long long g_reconnect_at_ms = 0;   /* khi đang CLOSED: lúc thử kết nối lại */
 static long long g_connect_deadline_ms = 0; /* khi đang CONNECTING: hết hạn bắt tay */
@@ -79,6 +84,7 @@ static void print_line(cJSON *obj)
     free(text);
 }
 
+/* Báo trạng thái kết nối cho giao diện: connecting, connected hoặc disconnected */
 static void emit_status(const char *state, const char *detail)
 {
     cJSON *obj = cJSON_CreateObject();
@@ -99,6 +105,7 @@ static void emit_message(cJSON *msg)
     print_line(obj);
 }
 
+/* Báo thời gian phản hồi (ms) cho giao diện */
 static void emit_ping(long long rtt_ms)
 {
     cJSON *obj = cJSON_CreateObject();
@@ -125,6 +132,7 @@ static void send_json(cJSON *msg)
     free(text);
 }
 
+/* Gửi PING, nhớ lại thời điểm và req_id để tính thời gian khi nhận PONG */
 static void send_ping(long long now)
 {
     g_ping_sent_ms = now;
@@ -147,6 +155,8 @@ static void send_auth_resume(void)
     send_json(msg);
 }
 
+/* Gọi khi vừa kết nối xong: đặt lại các mốc thời gian, báo giao diện,
+ * trước đó đã đăng nhập thì xin vào lại phiên cũ */
 static void on_connected(long long now)
 {
     g_reconnect_delay_ms = RECONNECT_MIN_MS;
@@ -159,7 +169,8 @@ static void on_connected(long long now)
     }
 }
 
-/* Đóng socket và hẹn giờ kết nối lại (chờ tăng gấp đôi, tối đa 10 giây) */
+/* Gọi khi mất kết nối hoặc kết nối thất bại: đóng socket và hẹn giờ kết nối lại
+ * (mỗi lần thất bại chờ lâu gấp đôi, tối đa 10 giây) */
 static void on_lost(long long now, const char *reason)
 {
     int was_connected = (g_conn.state == CONN_CONNECTED);
@@ -178,6 +189,7 @@ static void on_lost(long long now, const char *reason)
     emit_status("disconnected", detail);
 }
 
+/* Thử kết nối tới server */
 static void start_connect(long long now)
 {
     emit_status("connecting", "");
@@ -186,6 +198,7 @@ static void start_connect(long long now)
         on_lost(now, strerror(errno));
         return;
     }
+    /* Kết nối xong ngay thì chạy tiếp, không thì đặt hạn chờ */
     if (g_conn.state == CONN_CONNECTED) {
         on_connected(now);
     } else {
@@ -221,6 +234,7 @@ static int handle_server_message(const char *payload, long long now)
         return -1;
     }
 
+    /* PONG chỉ dùng để đo thời gian phản hồi, không chuyển lên giao diện */
     if (strcmp(type->valuestring, "PONG") == 0) {
         const cJSON *req_id = cJSON_GetObjectItem(msg, "req_id");
         if (cJSON_IsNumber(req_id) && req_id->valueint == g_ping_req_id) {
@@ -264,6 +278,7 @@ static void on_socket_readable(long long now)
     }
 }
 
+/* Xử lí một dòng Electron gửi xuống: kiểm tra rồi gửi lên server */
 static void handle_stdin_line(char *line)
 {
     size_t len = strlen(line);
@@ -302,6 +317,7 @@ static int on_stdin_readable(void)
             start = i + 1;
         }
     }
+    /* Giữ lại phần chưa thành dòng, chờ lần đọc sau */
     memmove(g_line_buf, g_line_buf + start, g_line_len - start);
     g_line_len -= start;
 
@@ -321,6 +337,7 @@ static long long next_deadline(void)
     case CONN_CONNECTING:
         return g_connect_deadline_ms;
     case CONN_CONNECTED: {
+        /* Việc nào tới trước: gửi PING tiếp theo hay kết luận mất kết nối */
         long long dead_at = g_last_recv_ms + DEAD_AFTER_MS;
         return g_next_ping_ms < dead_at ? g_next_ping_ms : dead_at;
     }
@@ -404,6 +421,7 @@ int main(int argc, char *argv[])
             running = on_stdin_readable();
         }
 
+        /* Đang kết nối mà socket ghi được: xem kết nối thành công hay thất bại */
         if (g_conn.state == CONN_CONNECTING && FD_ISSET(g_conn.fd, &writefds)) {
             if (conn_finish_connect(&g_conn) == 0) {
                 on_connected(now);
@@ -414,6 +432,7 @@ int main(int argc, char *argv[])
             if (FD_ISSET(g_conn.fd, &readfds)) {
                 on_socket_readable(now);
             }
+            /* Kiểm tra lại vì on_socket_readable có thể vừa đóng kết nối */
             if (g_conn.state == CONN_CONNECTED && FD_ISSET(g_conn.fd, &writefds)) {
                 if (conn_flush(&g_conn) < 0) {
                     on_lost(now, strerror(errno));

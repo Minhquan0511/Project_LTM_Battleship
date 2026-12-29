@@ -10,6 +10,7 @@
 
 const int FLEET_LENGTHS[FLEET_SIZE] = { 5, 4, 3, 3, 2 };
 
+/* Đưa bàn cờ về trạng thái trống: không tàu, chưa ô nào bị bắn */
 void board_init(board_t *b)
 {
     memset(b, 0, sizeof(*b));
@@ -22,6 +23,7 @@ void board_init(board_t *b)
     b->ships_left = 0;
 }
 
+/* 1 nếu ô (row, col) nằm trong bàn cờ */
 int board_in_range(int row, int col)
 {
     return row >= 0 && row < BOARD_SIZE && col >= 0 && col < BOARD_SIZE;
@@ -56,6 +58,8 @@ static int is_valid_fleet_lengths(const ship_t ships[FLEET_SIZE])
     return 1;
 }
 
+/* Kiểm tra và đặt cả đội tàu lên bàn. Trả PLACE_OK nếu hợp lệ,
+ * ngược lại trả loại lỗi và bàn cờ giữ nguyên */
 place_result_t board_place_fleet(board_t *b, const ship_t ships[FLEET_SIZE])
 {
     /* Kiểm tra số lượng và độ dài các tàu */
@@ -85,6 +89,7 @@ place_result_t board_place_fleet(board_t *b, const ship_t ships[FLEET_SIZE])
             if (temp.ship_at[r][c] != NO_SHIP) {
                 return PLACE_OVERLAP; /* ô này đã có tàu khác */
             }
+            /* Ghi lại ô này thuộc tàu thứ i */
             temp.ship_at[r][c] = i;
         }
 
@@ -98,6 +103,7 @@ place_result_t board_place_fleet(board_t *b, const ship_t ships[FLEET_SIZE])
     return PLACE_OK;
 }
 
+/* Đổi kết quả xếp tàu thành mã lỗi để gửi cho client */
 const char *board_place_result_code(place_result_t r)
 {
     switch (r) {

@@ -38,6 +38,7 @@ typedef struct {
 static recent_t g_recent[MAX_RECENT];
 static int g_recent_next = 0; /* ghi vòng tròn: đầy thì ghi đè trận cũ nhất */
 
+/* Đổi độ khó thành chuỗi để gửi cho client và lưu database */
 const char *ai_level_code(ai_level_t level)
 {
     switch (level) {
@@ -48,6 +49,7 @@ const char *ai_level_code(ai_level_t level)
     return "MEDIUM";
 }
 
+/* Đổi chuỗi thành độ khó. Trả 1 nếu hợp lệ, 0 nếu không */
 int ai_level_parse(const char *code, ai_level_t *out)
 {
     if (code == NULL) return 0;
@@ -57,6 +59,7 @@ int ai_level_parse(const char *code, ai_level_t *out)
     return 0;
 }
 
+/* Tên của máy hiện cho người chơi, theo độ khó */
 const char *ai_display_name(const char *code)
 {
     if (code != NULL && strcmp(code, "EASY") == 0) return "Tân binh · AI";
@@ -64,6 +67,7 @@ const char *ai_display_name(const char *code)
     return "Hoa tiêu · AI";
 }
 
+/* Tìm trận đang chạy theo mã, NULL nếu không có */
 match_t *match_find(int match_id)
 {
     for (int i = 0; i < MAX_MATCHES; i++) {
@@ -233,6 +237,8 @@ static void fallback_fleet(ship_t ships[FLEET_SIZE])
     }
 }
 
+/* Tạo trận mới và gửi MATCH_START để hai người bắt đầu xếp tàu.
+ * Được gọi khi nhận lời thách đấu, tìm trận nhanh, đấu với máy hoặc đấu lại */
 match_t *match_create(int user_a, int user_b, int is_ai, ai_level_t level)
 {
     /* Lần đầu: tiếp nối mã trận lớn nhất đã lưu trong SQLite */
@@ -299,7 +305,10 @@ match_t *match_create(int user_a, int user_b, int is_ai, ai_level_t level)
     return m;
 }
 
-/* Bắt đầu lượt của người m->turn: đặt hạn chót (người) hoặc hẹn giờ máy bắn */
+/* Bắt đầu lượt của người m->turn. Gọi khi bắt đầu trận, sau mỗi phát bắn và khi
+ * hết giờ lượt. Chỉ một trong hai hẹn giờ được đặt, cái còn lại bằng 0 (không dùng):
+ *   turn_deadline_ms: lượt của người, tới lúc này mà chưa bắn là hết giờ
+ *   ai_move_at_ms   : lượt của máy, tới lúc này thì máy bắn */
 static void start_turn(match_t *m, long long now_ms)
 {
     if (m->user_ids[m->turn] == AI_USER_ID) {
@@ -652,6 +661,7 @@ void handle_match_surrender(client_t *c, const char *type, int req_id, cJSON *da
     end_match(m, 1 - idx, "SURRENDER"); /* người đầu hàng thua */
 }
 
+/* Tìm trận vừa kết thúc theo mã, NULL nếu không có hoặc người này không chơi trận đó */
 static recent_t *find_recent(int match_id, int user_id)
 {
     for (int i = 0; i < MAX_RECENT; i++) {
@@ -846,11 +856,13 @@ static void send_match_sync(const match_t *m, int user_id, long long now_ms)
     send_to_user(user_id, "MATCH_SYNC", d);
 }
 
-/* Tạm dừng đồng hồ lượt (giữ lại thời gian còn lại) */
+/* Tạm dừng đồng hồ khi có người mất kết nối. Nhớ lại thời gian còn lại của lượt
+ * (paused_remaining_ms) và lúc dừng (paused_at_ms) để sau này chạy tiếp */
 static void pause_match(match_t *m, long long now_ms)
 {
     if (m->paused) return;
     m->paused_remaining_ms = remaining_ms(m, now_ms);
+    /* Đang xếp tàu hoặc vừa hết giờ: khi chạy tiếp người đó có trọn một lượt */
     if (m->paused_remaining_ms == 0 && m->user_ids[m->turn] != AI_USER_ID) {
         m->paused_remaining_ms = (long long)g_config.turn_time_sec * 1000;
     }
@@ -858,11 +870,13 @@ static void pause_match(match_t *m, long long now_ms)
     m->paused = 1;
 }
 
-/* Chạy tiếp đồng hồ với đúng thời gian còn lại lúc tạm dừng */
+/* Chạy tiếp đồng hồ khi không còn ai mất kết nối. Hạn chót mới tính từ bây giờ cộng
+ * thời gian còn lại lúc dừng, nên không ai bị mất giờ vì mạng */
 static void resume_match(match_t *m, long long now_ms)
 {
     if (!m->paused) return;
     m->paused = 0;
+    /* Đang xếp tàu thì chưa có đồng hồ lượt để chạy tiếp */
     if (m->phase != MATCH_PLAYING) return;
     m->begin_ms += now_ms - m->paused_at_ms; /* bỏ khoảng tạm dừng khỏi thời gian trận */
     if (m->user_ids[m->turn] == AI_USER_ID) {
@@ -872,6 +886,8 @@ static void resume_match(match_t *m, long long now_ms)
     }
 }
 
+/* Người user_id mất kết nối giữa trận: tạm dừng trận và chờ người đó quay lại
+ * trong reconnect_wait_sec giây. Được gọi từ session_on_disconnect */
 void match_on_disconnect(match_t *m, int user_id, long long now_ms)
 {
     int idx = player_index(m, user_id);
@@ -898,6 +914,8 @@ void match_on_disconnect(match_t *m, int user_id, long long now_ms)
               m->match_id, log_name(m, idx), clock_text(m, now_ms), g_config.reconnect_wait_sec);
 }
 
+/* Người user_id đã kết nối lại: bỏ hạn chờ, chạy tiếp đồng hồ, báo đối thủ
+ * và gửi MATCH_SYNC để người đó vẽ lại trận. Được gọi từ auth.c */
 void match_on_resume(match_t *m, int user_id, long long now_ms)
 {
     int idx = player_index(m, user_id);
@@ -936,6 +954,8 @@ static long long earlier(long long best, long long t)
     return best;
 }
 
+/* Hạn chót gần nhất trong mọi trận, -1 nếu không có. timers.c dùng để biết
+ * select() được ngủ bao lâu */
 long long match_next_deadline_ms(void)
 {
     long long best = -1;
@@ -944,6 +964,7 @@ long long match_next_deadline_ms(void)
         if (m->phase == MATCH_FREE) continue;
         best = earlier(best, m->reconnect_deadline_ms[0]);
         best = earlier(best, m->reconnect_deadline_ms[1]);
+        /* Trận đang tạm dừng thì giờ lượt và giờ máy bắn không được tính */
         if (m->phase == MATCH_PLAYING && !m->paused) {
             best = earlier(best, m->turn_deadline_ms);
             best = earlier(best, m->ai_move_at_ms);
@@ -952,7 +973,8 @@ long long match_next_deadline_ms(void)
     return best;
 }
 
-/* Người đang có lượt hết giờ: chuyển lượt, quá max_turn_timeouts lần thì thua */
+/* Người đang có lượt hết giờ: chuyển lượt cho đối thủ. Hết giờ liên tiếp đủ
+ * max_turn_timeouts lần thì thua (bắn được một phát thì đếm lại từ 0) */
 static void handle_turn_timeout(match_t *m, long long now_ms)
 {
     int idx = m->turn;
@@ -976,6 +998,8 @@ static void handle_turn_timeout(match_t *m, long long now_ms)
     send_to_both(m, "TURN_TIMEOUT", ev);
 }
 
+/* Kiểm tra mọi trận xem có hạn nào đã tới thì xử lí. timers_tick gọi hàm này
+ * sau mỗi lần select() thức dậy */
 void match_tick(long long now_ms)
 {
     for (int i = 0; i < MAX_MATCHES; i++) {
@@ -984,6 +1008,7 @@ void match_tick(long long now_ms)
 
         /* Quá thời gian chờ kết nối lại thì người mất kết nối thua */
         for (int p = 0; p < 2; p++) {
+            /* Trận vừa kết thúc ở vòng trước (người kia bị xử thua) thì dừng */
             if (m->phase == MATCH_FREE) break;
             long long deadline = m->reconnect_deadline_ms[p];
             if (deadline != 0 && now_ms >= deadline) {
@@ -997,6 +1022,7 @@ void match_tick(long long now_ms)
                 if (s != NULL && s->client == NULL) session_destroy(s);
             }
         }
+        /* Đang xếp tàu hoặc tạm dừng thì không tính giờ lượt */
         if (m->phase != MATCH_PLAYING || m->paused) continue;
 
         /* Hết giờ lượt của người chơi */

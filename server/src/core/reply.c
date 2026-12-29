@@ -29,6 +29,8 @@ static void log_sent(const client_t *c, const cJSON *msg, size_t len)
               log_json(err != NULL ? err : cJSON_GetObjectItemCaseSensitive(msg, "data"), text, sizeof(text)));
 }
 
+/* Đổi JSON thành chuỗi rồi đưa vào bộ đệm ghi của client.
+ * Trả 0 nếu ổn, -1 nếu client đang bị đóng hoặc bộ đệm đầy */
 int reply_send_json(client_t *c, cJSON *msg)
 {
     if (c == NULL || c->should_close) {
@@ -63,6 +65,7 @@ static cJSON *make_envelope(const char *type, int req_id)
     return msg;
 }
 
+/* Trả lời thành công: {"type", "req_id", "ok": true, "data"} */
 void reply_ok(client_t *c, const char *type, int req_id, cJSON *data)
 {
     cJSON *msg = make_envelope(type, req_id);
@@ -72,6 +75,7 @@ void reply_ok(client_t *c, const char *type, int req_id, cJSON *data)
     cJSON_Delete(msg);
 }
 
+/* Trả lời lỗi: {"type", "req_id", "ok": false, "error": {code, message}} */
 void reply_error(client_t *c, const char *type, int req_id,
                  const char *code, const char *message)
 {
@@ -84,6 +88,7 @@ void reply_error(client_t *c, const char *type, int req_id,
     cJSON_Delete(msg);
 }
 
+/* Sự kiện server tự gửi, không có req_id vì không trả lời yêu cầu nào */
 void reply_event(client_t *c, const char *type, cJSON *data)
 {
     cJSON *msg = make_envelope(type, NO_REQ_ID);
@@ -92,6 +97,7 @@ void reply_event(client_t *c, const char *type, cJSON *data)
     cJSON_Delete(msg);
 }
 
+/* Trả lỗi cho loại bản tin chưa được hỗ trợ */
 void reply_not_implemented(client_t *c, const char *type, int req_id)
 {
     reply_error(c, type, req_id, "NOT_IMPLEMENTED", "Chuc nang chua duoc cai dat");

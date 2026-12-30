@@ -12,7 +12,7 @@
 #include "rules.h"
 #include "util.h"
 
-#define MAX_MATCHES 64                          /* số trận chạy cùng lúc tối đa   */
+#define MAX_MATCHES 128                         /* số trận chạy cùng lúc tối đa   */
 #define MAX_MOVES (2 * BOARD_SIZE * BOARD_SIZE) /* mỗi bên bắn tối đa 100 ô      */
 #define AI_USER_ID 0                            /* user_ids[1] = 0 khi đấu với máy */
 #define AI_THINK_MS 800                         /* máy "suy nghĩ" trước khi bắn   */

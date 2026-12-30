@@ -11,6 +11,10 @@ client/out/
 client/netc/build/
 client/netc/bin/
 
+# bot-test
+bot-test/__pycache__/
+bot-test/tai_*.json
+
 # hệ điều hành / editor
 .DS_Store
 Thumbs.db

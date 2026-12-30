@@ -1,7 +1,9 @@
 /*
  * Ghi log ra file (log_file trong server.conf), không in ra terminal.
+ * Ngoài ra ghi nguyên JSON từng gói tin ra file riêng (packet_log_file).
  */
 #include <stdio.h>
+#include <stdlib.h>
 #include <stdarg.h>
 #include <string.h>
 #include <time.h>
@@ -10,6 +12,9 @@
 
 /* File log đang mở, NULL thì ghi ra stderr */
 static FILE *g_log_file = NULL;
+
+/* File ghi nguyên JSON các gói tin, NULL thì không ghi */
+static FILE *g_packet_file = NULL;
 
 /* Tên mức log để in ra */
 static const char *level_name(log_level_t level)
@@ -32,13 +37,38 @@ void log_init(const char *path)
         fprintf(stderr, "Log ghi vao file %s\n", path);
 }
 
-/* Đóng file log khi tắt server */
+/* Mở file ghi gói tin JSON, gọi sau log_init. path rỗng thì tắt chức năng này */
+void log_packet_init(const char *path)
+{
+    if (path[0] == '\0') return;
+    g_packet_file = fopen(path, "a");
+    if (g_packet_file == NULL)
+        fprintf(stderr, "Khong mo duoc file ghi goi tin %s\n", path);
+    else
+        fprintf(stderr, "Goi tin JSON ghi vao file %s\n", path);
+}
+
+/* Đóng các file log khi tắt server */
 void log_close(void)
 {
     if (g_log_file != NULL) {
         fclose(g_log_file);
         g_log_file = NULL;
     }
+    if (g_packet_file != NULL) {
+        fclose(g_packet_file);
+        g_packet_file = NULL;
+    }
+}
+
+/* In giờ hiện tại, có cả mili giây, vào đầu dòng log */
+static void print_time(FILE *out)
+{
+    char time_str[32];
+    struct timespec now;
+    clock_gettime(CLOCK_REALTIME, &now);
+    strftime(time_str, sizeof(time_str), "%Y-%m-%d %H:%M:%S", localtime(&now.tv_sec));
+    fprintf(out, "%s.%03ld", time_str, now.tv_nsec / 1000000);
 }
 
 /* Nối thêm vào buf, đầy thì bỏ phần thừa */
@@ -85,18 +115,44 @@ const char *log_json(const cJSON *data, char *buf, size_t size)
     return buf[0] != '\0' ? buf : "(khong co du lieu)";
 }
 
+/* Đổi mật khẩu và session_id trong obj thành ***, kể cả ở object con */
+static void hide_secrets(cJSON *obj)
+{
+    cJSON *v;
+    cJSON_ArrayForEach(v, obj) {
+        if (v->string != NULL && is_secret(v->string) && cJSON_IsString(v))
+            cJSON_SetValuestring(v, "***");
+        hide_secrets(v);
+    }
+}
+
+/* Ghi một gói tin ra file riêng: thời gian | chiều | kết nối | user | số byte | JSON.
+ * Làm trên bản sao vì msg gốc còn được dùng tiếp */
+void log_packet(const char *direction, int conn_id, int user_id, const cJSON *msg, size_t len)
+{
+    if (g_packet_file == NULL) return;
+    cJSON *copy = cJSON_Duplicate(msg, 1);
+    hide_secrets(copy);
+    char *text = cJSON_PrintUnformatted(copy);
+    cJSON_Delete(copy);
+    if (text == NULL) return;
+
+    print_time(g_packet_file);
+    fprintf(g_packet_file, " | %-4s | conn=%d | user=", direction, conn_id);
+    if (user_id >= 0) fprintf(g_packet_file, "%d", user_id); else fputc('-', g_packet_file);
+    fprintf(g_packet_file, " | %zuB | %s\n", len, text);
+    fflush(g_packet_file);
+    free(text);
+}
+
 /* Ghi một dòng log: thời gian | mức | kết nối | user | loại bản tin | nội dung.
  * conn_id, user_id < 0 thì in "-". Các tham số sau dùng giống printf */
 void log_write(log_level_t level, int conn_id, int user_id,
                const char *msg_type, const char *fmt, ...)
 {
     FILE *out = g_log_file != NULL ? g_log_file : stderr;
-    char time_str[32];
-    struct timespec now;
-    clock_gettime(CLOCK_REALTIME, &now);
-    strftime(time_str, sizeof(time_str), "%Y-%m-%d %H:%M:%S", localtime(&now.tv_sec));
-
-    fprintf(out, "%s.%03ld | %-7s | conn=", time_str, now.tv_nsec / 1000000, level_name(level));
+    print_time(out);
+    fprintf(out, " | %-7s | conn=", level_name(level));
     if (conn_id >= 0) fprintf(out, "%d", conn_id); else fputc('-', out);
     fputs(" | user=", out);
     if (user_id >= 0) fprintf(out, "%d", user_id); else fputc('-', out);

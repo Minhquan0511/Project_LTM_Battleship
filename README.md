@@ -49,6 +49,7 @@ client/
   scripts/mock-server.cjs   server giả lập đúng giao thức, có bot "kraken"
   scripts/mock-flow-test.cjs  kiểm thử cả luồng chơi qua TCP
   scripts/net-smoke-test.cjs  kiểm thử tầng truyền dòng
+bot-test/                   bot thử chịu tải server (Python)
 docs/
   protocol.md               đặc tả giao thức: bản tin, trường, mã lỗi, máy trạng thái
   network.md                tầng mạng: select(), bộ đệm, tách bản tin
@@ -91,6 +92,12 @@ Thử bằng tay với client dòng lệnh:
 {"type":"ECHO","req_id":2,"data":{"hello":"world"}}
 ```
 
+Xem nguyên JSON từng gói tin server nhận và gửi (bỏ qua `PING` / `PONG`, mật khẩu và `session_id` thành `***`):
+
+```bash
+tail -f packets.log   # trong server/, tên file là packet_log_file trong server.conf
+```
+
 ## Chạy client
 
 Cần Node.js 20 trở lên và gcc + make (gói `build-essential`) để build phần mạng C.
@@ -122,3 +129,43 @@ Chế độ xem thiết kế (`#gallery`) và cách chạy giao diện trên tr�
 | `npm run test:net` | `client/`, khi server đang chạy | Tầng truyền dòng: tách bản tin, JSON sai, bản tin quá lớn, nhiều client cùng lúc |
 | `npm run test:mock` | `client/`, khi server đang chạy | Cả luồng chơi qua TCP: đăng kí, đăng nhập, thách đấu, xếp tàu, bắn, kết thúc, lịch sử |
 | `npm run test:netc` | `client/`, khi server đang chạy | Phần mạng C của client: PING, cắt kết nối giữa trận rồi tự nối lại + `AUTH_RESUME`, phát hiện "rút dây" sau 15 giây |
+
+## Thử chịu tải bằng bot
+
+`bot-test/` cho nhiều người chơi ảo vào server cùng lúc: đăng kí, đăng nhập, thách đấu, tìm trận, đấu với máy, bắn, đầu hàng, đấu lại, rớt mạng rồi vào lại, xem lịch sử. Cần Python 3.9 trở lên, không phải cài thêm thư viện.
+
+1. Build server (macOS dùng lệnh ở dưới, Linux / WSL chỉ cần `make`):
+
+   ```bash
+   cd server
+   O=$(brew --prefix openssl@3)
+   make CC="gcc -D_DARWIN_C_SOURCE -DMSG_NOSIGNAL=0 -I$O/include -L$O/lib"
+   ```
+
+2. Chạy bot. Không cần mở server trước: bot tự mở một server riêng ở cổng 5700, với database và log trong thư mục tạm, nên không đụng dữ liệu thật.
+
+   ```bash
+   cd ../bot-test
+   python3 chiu_tai.py ../server 10 20 0.5 1.5     # thử nhanh: 10 bot, 20 giây
+   python3 chiu_tai.py ../server 100 60 0.5 1.5    # 100 bot, 60 giây
+   python3 chiu_tai.py ../server 100 60 0 0.05     # 100 bot bắn gần như liên tục
+   ```
+
+   Thứ tự tham số: thư mục server, số bot, số giây, thời gian nghĩ ít nhất và nhiều nhất trước mỗi phát bắn. Tối đa 128 bot (`MAX_SESSIONS`).
+
+3. Đọc kết quả in ra màn hình:
+
+   | Dòng | Ý nghĩa |
+   |---|---|
+   | `server_con_song` | `true` là server không sập |
+   | `ping_ms` | độ trễ (mili giây): `p50` là mức thường gặp, `p99` là gần như chậm nhất |
+   | `dang_nhap_giay` | thời gian đăng kí và đăng nhập khi mọi người vào cùng lúc |
+   | `cpu_tb`, `ram_max_mb` | CPU trung bình (% một nhân) và RAM cao nhất (MB) |
+   | `database` | số trận, số nước đi đã lưu; `"loi": []` là dữ liệu khớp |
+   | `loi` ở cuối | `{}` là không có lỗi nào |
+
+| File | Việc |
+|---|---|
+| `bot.py` | một người chơi ảo, tự kiểm tra server trả lời đúng luật |
+| `chiu_tai.py` | chạy nhiều bot cùng lúc, đo và in kết quả |
+| `may_chu.py` | mở server riêng để thử, đọc CPU và RAM |

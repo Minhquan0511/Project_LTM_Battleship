@@ -119,6 +119,7 @@ void dispatcher_handle(client_t *c, const char *json, size_t len)
 
     /* Ghi log bản tin nhận được, bỏ qua PING vì quá nhiều */
     if (strcmp(type, "PING") != 0) {
+        log_packet("NHAN", c->conn_id, c->user_id, msg, len);
         char text[400];
         log_write(LOG_INFO, c->conn_id, c->user_id, type, "NHAN req_id=%d %zuB: %s", req_id, len,
                   log_json(cJSON_GetObjectItemCaseSensitive(msg, "data"), text, sizeof(text)));

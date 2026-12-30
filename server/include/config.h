@@ -12,6 +12,7 @@ typedef struct {
     char db_file[CONFIG_PATH_LEN];     /* đường dẫn file SQLite                */
     char schema_file[CONFIG_PATH_LEN]; /* file SQL tạo bảng                    */
     char log_file[CONFIG_PATH_LEN];    /* file log                             */
+    char packet_log_file[CONFIG_PATH_LEN]; /* file ghi gói tin JSON, rỗng = tắt */
     int elo_initial;                   /* ELO khởi tạo cho tài khoản mới       */
     int elo_k;                         /* hệ số K trong công thức ELO          */
     int turn_time_sec;                 /* thời gian tối đa mỗi lượt            */

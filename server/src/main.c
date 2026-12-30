@@ -146,6 +146,7 @@ int main(int argc, char **argv)
     signal(SIGTERM, on_signal_stop);
 
     log_init(g_config.log_file);
+    log_packet_init(g_config.packet_log_file);
     srand((unsigned)time(NULL)); /* cho AI và bố trí tàu ngẫu nhiên */
 
     if (db_init(g_config.db_file, g_config.schema_file) != 0) {

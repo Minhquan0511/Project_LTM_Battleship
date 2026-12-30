@@ -32,6 +32,7 @@ static void set_defaults(server_config_t *cfg)
     snprintf(cfg->db_file, sizeof(cfg->db_file), "battleship.db");
     snprintf(cfg->schema_file, sizeof(cfg->schema_file), "sql/schema.sql");
     snprintf(cfg->log_file, sizeof(cfg->log_file), "server.log");
+    cfg->packet_log_file[0] = '\0'; /* rỗng = không ghi gói tin */
     cfg->elo_initial = 1000;
     cfg->elo_k = 32;
     cfg->turn_time_sec = 30;
@@ -48,6 +49,7 @@ static void apply_entry(server_config_t *cfg, const char *key, const char *value
     else if (strcmp(key, "db_file") == 0) snprintf(cfg->db_file, sizeof(cfg->db_file), "%s", value);
     else if (strcmp(key, "schema_file") == 0) snprintf(cfg->schema_file, sizeof(cfg->schema_file), "%s", value);
     else if (strcmp(key, "log_file") == 0) snprintf(cfg->log_file, sizeof(cfg->log_file), "%s", value);
+    else if (strcmp(key, "packet_log_file") == 0) snprintf(cfg->packet_log_file, sizeof(cfg->packet_log_file), "%s", value);
     else if (strcmp(key, "elo_initial") == 0) cfg->elo_initial = atoi(value);
     else if (strcmp(key, "elo_k") == 0) cfg->elo_k = atoi(value);
     else if (strcmp(key, "turn_time_sec") == 0) cfg->turn_time_sec = atoi(value);

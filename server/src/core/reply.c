@@ -17,6 +17,7 @@ static void log_sent(const client_t *c, const cJSON *msg, size_t len)
     const cJSON *req_id = cJSON_GetObjectItemCaseSensitive(msg, "req_id");
     const cJSON *err = cJSON_GetObjectItemCaseSensitive(msg, "error");
     if (type != NULL && strcmp(type, "PONG") == 0) return;
+    log_packet("GUI", c->conn_id, c->user_id, msg, len);
 
     char head[48] = "GUI su kien";
     if (cJSON_IsNumber(req_id)) {
